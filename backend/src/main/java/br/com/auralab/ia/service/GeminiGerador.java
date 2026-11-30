@@ -34,6 +34,7 @@ public class GeminiGerador implements GeradorIa {
         .project(projeto).location(destino.group(1)).enterprise(true)
         .httpOptions(HttpOptions.builder().apiVersion("v1").timeout(timeout).build())
         .build()) {
+          
       String texto = cliente.models.generateContent(endpoint, prompt,
           GenerateContentConfig.builder().maxOutputTokens(maxTokens).candidateCount(1).build()).text();
       if (texto == null || texto.isBlank()) throw new IaIndisponivelException();
