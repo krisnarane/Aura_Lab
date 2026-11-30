@@ -71,6 +71,7 @@ export async function renderizarAnaliseVendas(raiz, navegar) {
     raiz.innerHTML = layout(conteudo);
     raiz.querySelectorAll("[data-api-link]").forEach(a => a.onclick = ev => { ev.preventDefault(); navegar(a.getAttribute("href")); });
     raiz.querySelectorAll("[data-perfil]").forEach(b => b.onclick = () => { perfil = b.dataset.perfil; renderizarAnaliseVendas(raiz, navegar); });
+   
     raiz.querySelector("#analise-form")?.addEventListener("submit", async ev => {
       ev.preventDefault();
       const form = ev.currentTarget;
@@ -102,6 +103,7 @@ export async function renderizarAnaliseVendas(raiz, navegar) {
     const params = new URLSearchParams({ inicio: filtros.inicio, fim: filtros.fim });
     filtros.categorias.forEach(c => params.append("categorias", c));
     try {
+
       const dados = await buscar(`/api/v1/admin/analise-vendas?${params}`, { headers: { "X-Demo-Perfil": perfil } });
       if (atual === versao && requisicao === consultaVersao && perfil === "ADMIN_DEMO") resultado.innerHTML = desenhar(dados);
     } catch (erro) { if (atual === versao && requisicao === consultaVersao) resultado.innerHTML = `<div class="alert alert-danger" role="alert">${e(erro.message)}</div>`; }

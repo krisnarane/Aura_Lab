@@ -62,16 +62,53 @@ export async function renderizarConsultoraAura(raiz, navegar, toast) {
     } catch (erro) { toast(erro.message, "error"); }
     finally { form.querySelector("button").disabled = false; }
   });
-  area.addEventListener("click", async (ev) => {
-    const botao = ev.target.closest("[data-avaliar]");
-    if (!botao) return;
-    const util = botao.dataset.util === "true";
-    const motivo = util ? null : (window.prompt("O que não ajudou? (opcional)", "") ?? "").slice(0, 300);
+  async function salvarAvaliacao(botao, util, motivo, formulario = null) {
+    const grupo = botao.parentElement;
+    const controles = [...grupo.querySelectorAll("button"), ...(formulario?.querySelectorAll("button") || [])];
+    controles.forEach((b) => b.disabled = true);
     try {
       await consultoraApi.avaliar(cliente, botao.dataset.avaliar, util, motivo);
-      botao.parentElement.querySelectorAll("button").forEach((b) => b.className = `btn btn-sm ${b === botao ? "aura-btn" : "btn-outline-secondary"}`);
+      grupo.querySelectorAll("[data-avaliar]").forEach((b) => {
+        b.className = `btn btn-sm ${b === botao ? "aura-btn" : "btn-outline-secondary"}`;
+        b.setAttribute("aria-pressed", String(b === botao));
+      });
+      grupo.parentElement.querySelector("[data-feedback-form]")?.remove();
       toast("Avaliação registrada.");
     } catch (erro) { toast(erro.message, "error"); }
+    finally { controles.forEach((b) => b.disabled = false); }
+  }
+  area.addEventListener("click", async (ev) => {
+    const cancelar = ev.target.closest("[data-feedback-cancelar]");
+    if (cancelar) {
+      const mensagem = cancelar.closest(".chat-message");
+      cancelar.closest("form").remove();
+      mensagem.querySelector('[data-util="false"]').focus();
+      return;
+    }
+    const botao = ev.target.closest("[data-avaliar]");
+    if (!botao) return;
+    if (botao.dataset.util === "true") {
+      await salvarAvaliacao(botao, true, null);
+      return;
+    }
+    const mensagem = botao.closest(".chat-message");
+    if (!mensagem.querySelector("[data-feedback-form]")) {
+      const id = `feedback-motivo-${botao.dataset.avaliar}`;
+      botao.parentElement.insertAdjacentHTML("afterend", `<form data-feedback-form class="mt-2">
+        <label for="${id}">O que não ajudou? (opcional)</label>
+        <textarea id="${id}" name="motivo" class="form-control" maxlength="300" rows="2"></textarea>
+        <div class="d-flex gap-2 mt-2"><button type="submit" class="btn btn-sm aura-btn">Enviar avaliação</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-feedback-cancelar>Cancelar</button></div>
+      </form>`);
+    }
+    mensagem.querySelector("textarea").focus();
+  });
+  area.addEventListener("submit", async (ev) => {
+    const formulario = ev.target.closest("[data-feedback-form]");
+    if (!formulario) return;
+    ev.preventDefault();
+    const botao = formulario.closest(".chat-message").querySelector('[data-util="false"]');
+    await salvarAvaliacao(botao, false, formulario.elements.motivo.value.trim(), formulario);
   });
 }
 

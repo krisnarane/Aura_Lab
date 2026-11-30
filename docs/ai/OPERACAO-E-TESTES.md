@@ -2,7 +2,7 @@
 
 ## RNF0044 — preparar e operar a Consultora Aura
 
-Use um banco de **demonstração**, não uma base com clientes reais. O script de preparo é idempotente pelos e-mails e nomes de produto, cria dois clientes fictícios com preferências distintas e finaliza quatro compras pelo checkout HTTP. Na raiz do projeto, com Docker e backend ligados:
+Use um banco de **demonstração**, não uma base com clientes reais. O script de preparo é idempotente pelos e-mails e nomes de produto, cria dois clientes fictícios com preferências distintas e garante doze compras aprovadas pelo checkout HTTP (seis por cliente), com doze produtos demonstrativos. Reexecutar o preparo pula produtos que o cliente ja comprou com pagamento aprovado. Na raiz do projeto, com Docker e backend ligados:
 
 ```powershell
 docker compose up -d
@@ -229,3 +229,8 @@ $env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
 O relatório da execução original com erro foi preservado em `backend/target/evidencias/reteste-clique-troca-2026-10-19/execucao-original-com-erro.xml`. A execução dirigida não substitui uma nova execução completa da suíte.
 
 Reteste dirigido em 19/10/2026, Chrome 155 visível e PostgreSQL/Testcontainers: CT058/CT059 aprovado (um método, zero falhas, zero erros, zero ignorados), BUILD SUCCESS. Tempo total: 3 min 22 s. Incluiu compras, aprovação, despacho, entrega, troca parcial com reentrada, uso do cupom em nova compra e troca integral sem reentrada. Evidência: backend/target/evidencias/reteste-clique-troca-2026-10-19/reteste-aprovado.xml.
+
+
+### RNF0044 — massa ampliada em 22/11/2026
+
+`preparar_demo.py` inclui oito produtos adicionais: quatro FACE/SKINCARE para Ana e quatro LABIOS/MAQUIAGEM para Bia. As compras sao ficticias e usam o checkout com operadora simulada, sem retroagir datas. O exportador corrige a leitura das datas de feedback (`criada_em`) em conjunto com compras (`criado_em`). `test_RNF0044_exporta_compras_e_feedback_com_datas_distintas` verifica exportacao final com votos positivos e negativos revisados e integridade do manifesto.
