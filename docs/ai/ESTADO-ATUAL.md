@@ -14,7 +14,7 @@ O módulo administrativo de produtos funciona de ponta a ponta em `/admin/produt
 
 O perfil do cliente da loja (`/perfil/dados`, `/perfil/seguranca`, `/perfil/enderecos` e `/perfil/cartoes`) também está integrado à API via `perfil-api.js` → `clientesService` → `clientesApi`. Como não há autenticação, a sessão da loja escolhe um **cliente real cadastrado no PostgreSQL** (identificador mantido em `localStorage`) e todas as alterações dessas quatro telas persistem no banco com as mesmas validações e auditoria do painel administrativo.
 
-O UC05 usa PostgreSQL nas telas existentes de catálogo, produto, sacola, checkout, confirmação, pedidos/cupons do perfil e administração de pedidos/trocas. Reservas persistidas bloqueiam as unidades escolhidas; o prazo configurável de 20 minutos renova na última inclusão, com aviso cinco minutos antes. RN0032 ajusta ou remove itens automaticamente e persiste notificações. A compra registra EM_PROCESSAMENTO no histórico e, na própria finalização, a operadora simulada consulta o resultado configurado por cartão salvo, retornando APROVADA ou REPROVADA. A baixa física, o consumo dos créditos e o troco acontecem somente na aprovação; auditoria e demais efeitos compartilham a transação. O recebimento de troca sempre reentra no estoque.
+O UC05 usa PostgreSQL nas telas existentes de catálogo, produto, sacola, checkout, confirmação, pedidos/cupons do perfil e administração de pedidos/trocas. Reservas persistidas bloqueiam as unidades escolhidas; o prazo configurável de 20 minutos renova na última inclusão, com aviso cinco minutos antes. RN0032 ajusta ou remove itens automaticamente e persiste notificações. A compra registra EM_PROCESSAMENTO no histórico e, na própria finalização, a operadora simulada consulta o resultado configurado por cartão salvo, retornando APROVADA ou REPROVADA. A baixa física, o consumo dos créditos e o troco acontecem somente na aprovação; auditoria e demais efeitos compartilham a transação. O recebimento de troca exige escolha explícita de retorno ao estoque (RF0044).
 
 O administrador despacha APROVADA para EM_TRANSPORTE e confirma ENTREGUE. O cliente solicita troca parcial ou integral; o administrador autoriza e recebe, decidindo explicitamente a reentrada. Recebimento gera um único cupom. Troca parcial mantém a compra ENTREGUE; integral acompanha EM_TROCA, TROCA_AUTORIZADA e TROCADO. Pedidos anteriores à V9 são somente leitura como legados. Interpretações sobre expiração de pedido, recebimento após autorização e valor líquido do cupom aguardam validação do professor; consulte [REQUISITOS-VENDAS.md](REQUISITOS-VENDAS.md).
 
@@ -45,11 +45,37 @@ O resumo de frete agora exige um endereço ativo de entrega do perfil ou a UF de
 
 ## Pendências conhecidas
 
-- Modelar campos editoriais exclusivos dos livros do DRS, RN0051 (maior custo entre custos diferentes), RN0014 (autorização para margem), IA, autenticação e RF0058 em incrementos próprios. Entrada em estoque, cálculo por grupo e inativação automática já estão integrados; a análise RF0055 por categoria usa RN0072/RN0074 e a legenda RNF0045.
+- Implementar fornecedores e demais pendências aprovadas do backlog em incrementos próprios. Entrada em estoque, cálculo por grupo e inativação automática já estão integrados; a análise RF0055 por categoria usa RN0072/RN0074 e a legenda RNF0045.
 - Comunicar e validar ambiguidades documentais com o professor antes de afirmar aderência sem ressalvas.
 - Conciliar registros legados manualmente quando houver evidência segura; não fabricar aprovações ou movimentações retroativas.
 - Restringir `CascadeType.ALL` nas associações atuais quando isso puder ser feito com migração e testes de preservação de histórico.
 - Confirmar a versão do DRS quando o enunciado citar `DRS_LES_1_2026`; o arquivo local é `DRS_LES_2_2026.docx`.
-# Incremento RF0055/RNF0043/RNF0011
+# Dashboard e precificação — 01/12/2026
 
-`/admin/dashboard` consulta o histórico mensal de pedidos que já atingiram `ENTREGUE` no PostgreSQL via `/api/v1/admin/analise-vendas`. O marcador `pedido.entregue_em` permanece preenchido quando uma troca integral muda o status corrente para `TROCADO`, portanto a venda histórica continua contabilizada. O gráfico de linhas compara categorias atuais dos produtos, com rateio do total histórico do pedido e meses sem vendas preenchidos com zero. A seleção ADMIN_DEMO/CLIENTE_DEMO e o 403 demonstram a restrição funcional; o identificador enviado pelo navegador é forjável e não implementa autenticação. A V16 cria o índice da consulta e a medição de tempo não é critério desta rodada. Ver `REQUISITOS-VENDAS.md` e `OPERACAO-E-TESTES.md`.
+Dashboard conta status atuais APROVADA, EM_TRANSPORTE e ENTREGUE (RN0074), por data de
+criação. Meses completos de 1 a 24, cores fixas de linhas/pontos/legenda e exportação CSV do
+resultado exibido. O marcador entregue_em permanece histórico e não seleciona vendas.
+
+RN0051 usa maior custo histórico; V18 reconcilia custo e preserva preços atuais. RN0014 exige
+confirmação demonstrativa auditada para alterar preço/grupo abaixo do mínimo. Próxima entrada
+recalcula pelo grupo, sem manter exceção manual. Não há autenticação. Resultados da validação
+estão em OPERACAO-E-TESTES.md.
+
+## RF0044 — escolha de retorno ao estoque em 01/12/2026
+
+A tela administrativa exige selecionar Sim ou Não, sem opção pré-selecionada, ao receber
+uma troca autorizada. A decisão vale para os itens da solicitação e aparece após o recebimento.
+API exige `retornarEstoque` booleano não nulo. Ambos os caminhos geram um único cupom e
+encerram a troca em TROCADO; compra parcial permanece ENTREGUE e integral fica TROCADO.
+Repetições iguais são idempotentes; decisão oposta após recebimento retorna 409 e não altera
+efeitos anteriores. Usa o campo existente, sem migração nem alteração retroativa.
+RN0050 permanece parcial por decisão explícita do usuário: fornecedor não será incluído nesta entrega.
+
+
+## Preparação da entrega final — 02/12/2026
+
+RF0056 aceita datas exatas inclusivas no dashboard e CSV. RN0072 mantém até 24 meses
+civis abrangidos. RN0034/RN0035: múltiplos cartões exigem R$ 10 em cada um; um único
+cartão pode quitar saldo inferior após cupons. Carga explícita em `tools/entrega/`
+prepara produtos, vendas de 10/11/2025 a 15/03/2026 e crédito inicial por cliente indicado,
+sem alteração de esquema. Ver README da carga para execução e limitações de ensaio.

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** RN0013/RF0052: margem controlada aplicada ao custo da última entrada. */
+/** RN0013/RF0052: margem controlada aplicada ao maior custo registrado. */
 @Entity
 @Table(name = "grupo_precificacao")
 public class GrupoPrecificacao {

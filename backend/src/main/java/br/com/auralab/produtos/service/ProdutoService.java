@@ -89,10 +89,25 @@ public class ProdutoService {
     int reservadas = ciclo.reservasPorProduto(java.time.OffsetDateTime.now(clock)).getOrDefault(id, 0);
     if (in.estoque() < reservadas)
       throw new RegraNegocioException("ESTOQUE_INSUFICIENTE", "Estoque menor que as unidades reservadas.");
+    boolean mudouPrecoOuGrupo = p.getPreco().compareTo(in.preco()) != 0
+        || !p.getGrupoPrecificacao().getCodigo().equals(grupo.getCodigo());
+    java.math.BigDecimal minimo = p.getValorCusto() == null ? null : grupo.precoDeVenda(p.getValorCusto());
+    boolean excecao = mudouPrecoOuGrupo && minimo != null && in.preco().compareTo(minimo) < 0;
+    if (excecao && (!Boolean.TRUE.equals(in.autorizarAbaixoMargem())
+        || in.minimoConfirmado() == null || in.minimoConfirmado().compareTo(minimo) != 0))
+      throw new RegraNegocioException("PRECO_ABAIXO_MARGEM",
+          "Confirme a autorização para o preço abaixo da margem atual.",
+          Map.of("precoMinimo", minimo.toPlainString(), "precoSolicitado", in.preco().toPlainString()));
     Map<String, Object> antes = RegistroProduto.cadastro(p);
     p.editar(in.nome().trim(), in.marca().trim(), in.descricao().trim(), imagem,
         in.preco(), in.estoque(), in.visivel(), categorias, grupo);
-    auditoria.registrar(id, "EDITAR_PRODUTO", "PRODUTO", id, antes, RegistroProduto.cadastro(p));
+    var depois = RegistroProduto.cadastro(p);
+    if (excecao) {
+      depois.put("autorizacaoAbaixoMargem", true);
+      depois.put("precoMinimo", minimo);
+      depois.put("precoAutorizado", p.getPreco());
+    }
+    auditoria.registrar(id, "EDITAR_PRODUTO", "PRODUTO", id, antes, depois);
     return view(p);
   }
 

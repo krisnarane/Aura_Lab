@@ -10,13 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * RF0055: histórico mensal de vendas por categoria, a partir do total histórico dos pedidos
- * que já atingiram ENTREGUE.
- *
- * <p>RN0074: entra no cálculo a compra que atingiu ENTREGUE. O marcador histórico permanece quando
- * uma troca integral muda o status corrente para EM_TROCA, TROCA_AUTORIZADA ou TROCADO.
- */
+/** RF0055/RN0074: vendas nos estados atuais APROVADA, EM_TRANSPORTE e ENTREGUE. */
 @Service
 public class AnaliseVendasService {
   private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
@@ -55,7 +49,6 @@ public class AnaliseVendasService {
   public Resultado consultar(LocalDate inicio, LocalDate fim, List<String> categorias) {
     if (inicio == null || fim == null || fim.isBefore(inicio) || fim.isAfter(LocalDate.MAX.minusDays(1)))
       throw new RegraNegocioException("PERIODO_INVALIDO", "Informe um período válido, com início anterior ou igual ao fim.");
-    // RN0072: o mínimo de um mês é consequência de fim >= inicio, pois meses parciais contam como um.
     int mesesDoPeriodo = mesesCobertos(inicio, fim);
     if (mesesDoPeriodo < MINIMO_MESES || mesesDoPeriodo > MAXIMO_MESES)
       throw new RegraNegocioException(
@@ -91,7 +84,7 @@ public class AnaliseVendasService {
         from pedido p
         join item_pedido i on i.pedido_id = p.id
         left join produto_categoria pc on pc.produto_id = i.produto_id
-       where p.entregue_em is not null and p.criado_em >= ? and p.criado_em < ?
+       where p.status in ('APROVADA', 'EM_TRANSPORTE', 'ENTREGUE') and p.criado_em >= ? and p.criado_em < ?
        group by p.id, i.id
        order by p.id, i.id
       """, rs -> {

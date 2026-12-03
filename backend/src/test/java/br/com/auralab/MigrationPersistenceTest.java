@@ -20,9 +20,9 @@ class MigrationPersistenceTest {
         Flyway.configure().dataSource(pg.getJdbcUrl(), pg.getUsername(), pg.getPassword()).load().migrate();
         try (var con = DriverManager.getConnection(pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
             var st = con.createStatement();
-            var rs = st.executeQuery("select indexdef from pg_indexes where indexname='pedido_analise_entrega_criado'")) {
+            var rs = st.executeQuery("select indexdef from pg_indexes where indexname='pedido_analise_status_drs_criado'")) {
           assertThat(rs.next()).isTrue();
-          assertThat(rs.getString(1)).contains("criado_em").contains("entregue_em");
+          assertThat(rs.getString(1)).contains("criado_em").contains("APROVADA").contains("EM_TRANSPORTE").contains("ENTREGUE");
         }
         try (var con = DriverManager.getConnection(pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
             var st = con.createStatement();

@@ -67,6 +67,27 @@ class ProdutosCrudIT extends PostgresTest {
   }
 
   @Test
+  void RN0014_RNF0012_confirmacaoDeMargemCancelaInvalidaEAutoriza() {
+    jdbc.update("update produto set valor_custo=100,preco=150 where id=1");
+    page.abrir("?editar=1", "form-produto");
+    page.formulario("form-produto").campo("preco", "120");
+    page.clicar("[data-testid='salvar-produto']");
+    page.esperar("confirmacao-margem");
+    page.clicar("[data-testid='cancelar-margem']");
+    assertThat(jdbc.queryForObject("select preco from produto where id=1", java.math.BigDecimal.class)).isEqualByComparingTo("150");
+    page.clicar("[data-testid='salvar-produto']");
+    page.esperar("confirmacao-margem");
+    page.formulario("form-produto").campo("preco", "125");
+    assertThat(driver.findElements(By.cssSelector("[data-testid='confirmacao-margem']"))).isEmpty();
+    page.clicar("[data-testid='salvar-produto']");
+    page.esperar("confirmacao-margem");
+    page.clicar("[data-testid='autorizar-margem']");
+    new WebDriverWait(driver, Duration.ofSeconds(15)).until(d -> !d.getCurrentUrl().contains("editar="));
+    assertThat(jdbc.queryForObject("select preco from produto where id=1", java.math.BigDecimal.class)).isEqualByComparingTo("125");
+    assertThat(jdbc.queryForObject("select dados_novos->>'autorizacaoAbaixoMargem' from auditoria_produto where operacao='EDITAR_PRODUTO'", String.class)).isEqualTo("true");
+  }
+
+  @Test
   @DisplayName("CT026 - Recusar justificativa vazia na inativação")
   void RF0012_RN0015_CT026_justificativaVaziaNaoInativa() {
     page.abrir("", "tabela-produtos");

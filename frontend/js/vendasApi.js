@@ -65,6 +65,6 @@ export const vendasApi = {
   trocas: (cliente, pedido) => requisitar(`/clientes/${cliente}/trocas${pedido ? `?pedidoId=${pedido}` : ""}`),
   trocasAdmin: () => requisitar("/admin/trocas"),
   autorizarTroca: (id) => requisitar(`/admin/trocas/${id}/autorizacao`, {method:"POST"}),
-  receberTroca: (id) => requisitar(`/admin/trocas/${id}/recebimento`, {method:"POST"}),
+  receberTroca: (id, retornarEstoque) => requisitar(`/admin/trocas/${id}/recebimento`, {method:"POST", body:JSON.stringify({retornarEstoque})}),
   notificacoes: (cliente) => requisitar(`/clientes/${cliente}/notificacoes`),
 };

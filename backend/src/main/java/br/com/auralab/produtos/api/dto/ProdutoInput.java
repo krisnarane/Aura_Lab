@@ -14,4 +14,11 @@ public record ProdutoInput(
     @NotBlank String descricao,
     @NotBlank String imagemUrl,
     @NotEmpty List<@NotBlank String> categorias,
-    @NotBlank String grupoPrecificacao) {}
+    @NotBlank String grupoPrecificacao,
+    Boolean autorizarAbaixoMargem,
+    BigDecimal minimoConfirmado) {
+  public ProdutoInput(String nome, String marca, BigDecimal preco, Integer estoque, Boolean visivel,
+      String descricao, String imagemUrl, List<String> categorias, String grupoPrecificacao) {
+    this(nome, marca, preco, estoque, visivel, descricao, imagemUrl, categorias, grupoPrecificacao, false, null);
+  }
+}

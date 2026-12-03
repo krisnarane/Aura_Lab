@@ -115,8 +115,8 @@ public class Produto {
   /** RF0051/RF0052: soma as unidades e recalcula pelo grupo vigente. */
   public void registrarEntrada(int quantidade, BigDecimal custo, OffsetDateTime instante) {
     this.estoque = Math.addExact(this.estoque, quantidade);
-    this.valorCusto = custo;
-    this.preco = grupoPrecificacao.precoDeVenda(custo);
+    this.valorCusto = valorCusto == null ? custo : valorCusto.max(custo);
+    this.preco = grupoPrecificacao.precoDeVenda(valorCusto);
     this.atualizadoEm = instante;
   }
 

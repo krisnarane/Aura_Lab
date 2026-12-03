@@ -194,7 +194,7 @@ Reservas: `aura.vendas.prazo-reserva=PT20M`, `aura.vendas.intervalo-job-ms=1000`
 
 Os detalhes de perfil e as páginas `/admin/pedidos`, `/admin/pedidos/:id`, `/admin/trocas` usam PostgreSQL. Para demonstração: comprar (validação automática), conferir o estado no detalhe administrativo, despachar, confirmar entrega, solicitar troca no perfil, autorizar/receber na administração e usar o cupom no checkout seguinte. Não alterar o status diretamente no banco para demonstrar esse fluxo.
 
-Com a V10, a validação ocorre automaticamente no checkout: para demonstração, escolha o cartão final 1111 para aprovação ou o final 2222 para reprovação, sem editar o banco. O painel administrativo começa no despacho de pedidos aprovados; o recebimento de troca sempre reentra no estoque. Após mudanças, verifique a suíte e os relatórios atuais antes de declarar os cenários aprovados; resultados históricos acima não validam a V10.
+Com a V10, a validação ocorre automaticamente no checkout: para demonstração, escolha o cartão final 1111 para aprovação ou o final 2222 para reprovação, sem editar o banco. O painel administrativo começa no despacho de pedidos aprovados; o recebimento de troca exige escolha explícita de retorno ao estoque desde a revisão RF0044 de 01/12/2026. Após mudanças, verifique a suíte e os relatórios atuais antes de declarar os cenários aprovados; resultados históricos acima não validam a V10.
 
 Quando o Docker CLI funcionar mas Testcontainers falhar no pipe padrão, confira `docker context inspect desktop-linux`. Neste ambiente o motor Linux usa `npipe:////./pipe/dockerDesktopLinuxEngine`. A verificação pode ser executada no PowerShell com:
 
@@ -234,3 +234,104 @@ Reteste dirigido em 19/10/2026, Chrome 155 visível e PostgreSQL/Testcontainers:
 ### RNF0044 — massa ampliada em 22/11/2026
 
 `preparar_demo.py` inclui oito produtos adicionais: quatro FACE/SKINCARE para Ana e quatro LABIOS/MAQUIAGEM para Bia. As compras sao ficticias e usam o checkout com operadora simulada, sem retroagir datas. O exportador corrige a leitura das datas de feedback (`criada_em`) em conjunto com compras (`criado_em`). `test_RNF0044_exporta_compras_e_feedback_com_datas_distintas` verifica exportacao final com votos positivos e negativos revisados e integridade do manifesto.
+
+## Dashboard e precificação — validação em 01/12/2026
+
+Implementados REV-01/02/03/04/07/09. Testes com Java 21, PostgreSQL 17.11 via Testcontainers
+e Chrome 158 headless. Sem alteração de migrações anteriores; V18 testada em banco novo e
+na atualização de base existente. Não foi aplicada manualmente ao banco de demonstração.
+Flyway aplica V18 na próxima inicialização do backend atualizado.
+
+Resultados consolidados das execuções dirigidas (não representam a suíte inteira do projeto):
+
+- `npm test`: verificações de sintaxe e suítes anteriores aprovadas, mais três testes de análise/CSV.
+- 33 testes backend distintos aprovados: MigrationPersistenceTest (5), MaiorCustoMigrationTest (1),
+  AnaliseVendasPerformanceTest (1), EntradaEstoqueApiTest (3), PrecificacaoDrsApiTest (3),
+  ProdutoApiTest (14) e AnaliseVendasApiTest (6).
+- 10 cenários Selenium aprovados por suíte: ProdutosCrudIT (9) e AnaliseVendasIT (1).
+  A primeira execução do dashboard teve ElementClickIntercepted no botão CSV perto do limite
+  da janela. O teste passou a usar InteracaoNavegador (centralização e clique nativo); reteste
+  aprovado, preservando as verificações de negócio. Produtos não precisaram de reteste.
+- Análise com 1.000 pedidos, 15 aquecimentos e 30 medições: máximo 58,415 ms e média
+  34,600 ms. É evidência dessa carga local; não garantia universal de RNF0011.
+- CSV baixado pelo navegador comparado à tabela; cores computadas das linhas conferidas com
+  pontos/legenda e filtro de categoria. Captura `backend/target/screenshots/dashboard-drs.png`
+  inspecionada visualmente.
+- Maior custo e autorização: custo descendente não reduz base; estoque zero mantém histórico;
+  mínimo desatualizado exige nova confirmação; cancelamento não grava; confirmação audita;
+  edição descritiva e migração preservam preços; nova entrada recalcula pelo maior custo.
+
+Evidências geradas: `backend/target/revisao-backend.log`, `revisao-integrada.log`,
+`reteste-dashboard.log`, relatórios Surefire/Failsafe e
+`backend/target/evidencias/performance-analise-vendas.csv`.
+
+Comandos dirigidos, a partir de `backend`, com Docker ativo:
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+.\mvnw.cmd '-Ddocker.client.strategy=org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy' '-Dtest=AnaliseVendasApiTest,EntradaEstoqueApiTest,PrecificacaoDrsApiTest,ProdutoApiTest,MigrationPersistenceTest' test
+.\mvnw.cmd '-Ddocker.client.strategy=org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy' '-Dtest=MaiorCustoMigrationTest,AnaliseVendasApiTest,AnaliseVendasPerformanceTest' '-Dit.test=AnaliseVendasIT,ProdutosCrudIT' test failsafe:integration-test failsafe:verify
+# Reteste após ajuste do clique no cenário de exportação:
+.\mvnw.cmd '-Ddocker.client.strategy=org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy' '-Dit.test=AnaliseVendasIT' test-compile failsafe:integration-test failsafe:verify
+```
+
+## RF0044 — validação em 01/12/2026
+
+Recebimento de troca exige escolha Sim/Não de retorno ao estoque. RN0050 permanece parcial,
+sem fornecedor nesta entrega, por decisão do usuário. Não há migração: o campo já existia.
+
+Verificação dirigida aprovada: `npm test`; 27 testes em `CicloVendaApiTest`; cenário Selenium
+`VendasLojaIT#*CT058*` (CT058/CT059), com troca parcial retornando ao estoque, uso do cupom e
+troca integral sem reentrada. Ambos encerram em TROCADO e geram cupom único. API verifica
+campo ausente/nulo, repetição idempotente, conflito 409 para decisão oposta e auditoria.
+PostgreSQL/Testcontainers e Chrome headless; BUILD SUCCESS. Evidência: `backend/target/rf0044.log`
+e relatórios Surefire/Failsafe. Não equivale a nova execução integral de todas as suítes.
+
+Comando, a partir da raiz:
+
+```powershell
+$env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+./backend/mvnw.cmd -f backend/pom.xml '-Ddocker.client.strategy=org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy' '-Dtest=CicloVendaApiTest' '-Dit.test=VendasLojaIT#*CT058*' test failsafe:integration-test failsafe:verify
+```
+
+
+## Preparação da entrega final — 02/12/2026
+
+Por solicitação do usuário, a interpretação de RN0034/RN0035 foi alinhada ao roteiro:
+com múltiplos cartões, todos exigem R$ 10, mesmo com cupom; a exceção vale apenas para
+um único cartão quitando o saldo após cupons. RF0056 aceita datas exatas inclusivas;
+RN0072 limita os meses civis abrangidos a 24, sem exigir meses completos.
+`tools/entrega/preparar.ps1` executa carga explícita idempotente: cinco produtos, dez
+pedidos históricos fictícios para 10/11/2025–15/03/2026 e, com `-ClienteId`, um cupom
+inicial de R$ 50 para cliente ativo já cadastrado. Sem mudanças de esquema ou migrações
+anteriores; sem criação automática de cupons para novos clientes. Crédito utilizado
+não é reativado. Consulte `tools/entrega/README.md` para comandos e valores do ensaio.
+Testes rastreáveis: VendaApiTest RN0034/RN0035 (três cartões, rejeição e correção),
+AnaliseVendasApiTest RF0056 (limites inclusivos no fuso), CargaEntregaTest RF0037/RF0055
+(idempotência), VendasLojaIT RN0034/RN0035 e AnaliseVendasIT RF0056 na interface.
+
+
+### Resultado da preparação — 02/12/2026
+
+- `npm test` e compilação Java/testes aprovados.
+- 35 testes de API aprovados: VendaApiTest (28), AnaliseVendasApiTest (7).
+- CargaEntregaTest (1) aprovado após corrigir imagem obrigatória na carga; verifica
+  idempotência, preservação de estoque/crédito usado e valores do gráfico.
+- Suíte Selenium completa: 108 execuções, zero falhas/erros/ignorados:
+  ClienteCrudIT (63), ClientePerfilIT (8), ProdutosCrudIT (9), VendasLojaIT (26),
+  AnaliseVendasIT (1) e ConsultoraIT (1). Chrome 158 headless, PostgreSQL 17.11/Testcontainers.
+- Docker inicialmente indisponível; recuperado sem remoção de volumes. O erro inicial de
+  infraestrutura não foi tratado como falha de regra de negócio.
+- Backend atualizado iniciado em 4200; Flyway aplicou a V18 anteriormente pendente.
+  Carga explícita aplicada duas vezes: cinco produtos PRD-000016 a PRD-000020,
+  dez pedidos históricos sem duplicação, cupom de ensaio CUP-000009 (R$ 50) para Marina ID 1.
+  Para o cliente novo do vídeo, repetir a carga com o ID desse cadastro; não reutilizar
+  o cliente de ensaio como se tivesse sido cadastrado na gravação.
+- Consulta HTTP real de 10/11/2025 a 15/03/2026 confirmou as séries FACE/SKINCARE.
+  Captura atual do dashboard inspecionada. Integração remota da IA não foi revalidada.
+
+Evidências: `backend/target/entrega-api.log`, `entrega-integrada.log`,
+`entrega-compilacao.log`, relatórios Surefire/Failsafe e
+`backend/target/evidencias/entrega-final/grafico-banco-demonstracao.json`.
+Os 36 testes dirigidos de backend são consolidados de execuções distintas; não representam
+execução de todas as classes de teste backend. A suíte Selenium foi executada integralmente.

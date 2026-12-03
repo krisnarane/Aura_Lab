@@ -78,8 +78,8 @@ public class CicloVendaController {
   }
 
   @PostMapping("/admin/trocas/{id}/recebimento")
-  TrocaView receber(@PathVariable Long id) {
-    return trocas.receber(id);
+  TrocaView receber(@PathVariable Long id, @Valid @RequestBody RecebimentoTrocaInput in) {
+    return trocas.receber(id, in.retornarEstoque());
   }
 
   @GetMapping("/clientes/{cliente}/notificacoes")

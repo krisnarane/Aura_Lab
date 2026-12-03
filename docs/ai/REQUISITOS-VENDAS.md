@@ -21,12 +21,24 @@ Nenhuma comunicação ao professor foi enviada por esta implementação. O grupo
 ## Análise de vendas por categoria (RF0055/RNF0043)
 
 `GET /api/v1/admin/analise-vendas` recebe `inicio`, `fim` e uma ou mais categorias.
-O gráfico mensal considera o total do pedido rateado entre os itens/categorias. A regra desta
-entrega é histórica: a venda passa a ser contabilizável quando o pedido atinge `ENTREGUE` e
-continua contabilizável se uma troca integral alterar o status atual para `EM_TROCA`,
-`TROCA_AUTORIZADA` ou `TROCADO`. Pedidos que nunca chegaram a `ENTREGUE`, inclusive
-`APROVADA`, `EM_TRANSPORTE` e `REPROVADA`, ficam fora. O gráfico é acessível somente ao
-perfil demonstrativo `ADMIN_DEMO`; autenticação real permanece fora desta etapa.
+O gráfico mensal considera o total do pedido rateado entre itens e categorias atuais, pela
+ data de criação da compra no fuso de São Paulo. RN0074 conta exclusivamente o status atual
+ APROVADA, EM_TRANSPORTE ou ENTREGUE; EM_TROCA, TROCA_AUTORIZADA, TROCADO,
+ EM_PROCESSAMENTO e REPROVADA ficam fora. O marcador entregue_em permanece como histórico,
+ mas não participa da seleção do gráfico. A V18 cria o índice correspondente.
+
+RN0072/RF0056: a tela seleciona datas inicial e final exatas, abrangendo de 1 a 24 meses civis.
+A API mantém inicio/fim em ISO date, inclusivos no fuso de São Paulo. O padrão começa
+no primeiro dia de 11 meses atrás e termina hoje. Meses sem vendas continuam zerados (RN0073).
+
+RF0058: Exportar CSV usa o snapshot exibido, sem nova consulta. UTF-8 com BOM, separador
+ponto e vírgula, decimal brasileiro, uma linha por mês/categoria, incluindo zeros. Colunas:
+início, fim, mês/ano, código da categoria, categoria e valor de venda. Exportação fica
+indisponível durante carregamento, erro e filtros alterados ainda não consultados.
+
+RNF0043/RNF0045: cada categoria tem cor fixa compartilhada por linha, pontos e legenda.
+O estilo específico impede que a regra global de polyline sobrescreva a cor. Acesso continua
+no perfil demonstrativo ADMIN_DEMO; não implementa autenticação.
 
 ## Persistência e legado
 
@@ -54,7 +66,7 @@ A evidência é o relatório da execução atual, em `backend/target/surefire-re
 | RF0044 | Recebimento administrativo | Receber após autorização, TROCADO; CicloVendaApiTest recebimento/antes autorização; CT058/CT059 |
 | RF0045 | Trocas e cupons | Cupom único no recebimento; RegrasCicloVendaTest rateio; CT058/CT059 com uso em nova compra |
 | RF0053 | Aprovação administrativa | Baixa física atômica e única; CicloVendaApiTest ciclo/recusa/expiração; CT055/CT056 |
-| RF0054 | Recebimento administrativo | Reentrada obrigatória; CicloVendaApiTest parcial/integral; CT058/CT059 |
+| RF0054 | Recebimento administrativo | Reentrada somente quando escolhida pelo administrador; CicloVendaApiTest parcial/integral; CT058/CT059 |
 | RF0025 | Transações do cliente | TransacaoService projeta eventos reais/legado; CicloVendaApiTest histórico |
 | RN0023 | Endereço no checkout | Campos completos inclusive sem incorporação; VendaApiTest RN0023 parametrizado |
 | RN0024 | Cartão no checkout | Composição sem persistir PAN/CVV; VendaApiTest RN0024_RN0025 parametrizado |
@@ -78,7 +90,7 @@ A evidência é o relatório da execução atual, em `backend/target/surefire-re
 | RN0045 | Sacola expirada | Retirada e desbloqueio; CT057; API expiração e aprovação tardia |
 | RN0046 | Perfil após autorização | Notificação persistida; CT058/CT059; API trocas |
 | RNF0011 | Consultas de vendas e análise | O DRS exige 1.000 ms; para a análise RF0055, o usuário aceitou meta local de 2.000 ms em `AnaliseVendasPerformanceTest` (aquecimento e 30 amostras HTTP). `ConsultaPerformanceTest` conserva o limite original para as demais consultas. CSV performance-vendas e performance-analise-vendas |
-| RF0055/RN0072/RN0074/RNF0045 | Dashboard administrativo | AnaliseVendasApiTest (limites do período, categorias, rateio e entrega histórica) e AnaliseVendasIT (linhas, legenda abaixo e atualização após entrega) |
+| RF0055/RN0072/RN0074/RNF0045 | Dashboard administrativo | AnaliseVendasApiTest (limites do período, categorias, rateio e status atual do DRS) e AnaliseVendasIT (linhas, legenda abaixo e contabilização desde aprovação) |
 | RNF0043 | Dashboard administrativo | AnaliseVendasIT verifica linhas, legenda, pontos acessíveis e valores mensais em reais |
 | RNF0012 | Todas as escritas | Auditoria transacional; CicloVendaApiTest rollback; auditoria do carrinho e efeitos únicos |
 | RNF0042 | Sacola expirada | Produto, motivo e prazo removidos visíveis; CT057 |
@@ -86,7 +98,7 @@ A evidência é o relatório da execução atual, em `backend/target/surefire-re
 
 ## Revisão da entrega
 
-Os resultados devem ser lidos nos relatórios atuais. Erros, testes não executados e decisões pendentes impedem declarar conclusão integral. Entradas de estoque e cálculo por grupo estão no módulo de produtos; RN0051, RN0014, IA e autenticação ficam em outros incrementos. A análise por categoria de RF0055 está descrita abaixo. Não há cancelamento pelo cliente, recusa de troca, reembolso de sete dias ou etapa adicional para gerar cupom.
+Os resultados devem ser lidos nos relatórios atuais. Erros, testes não executados e decisões pendentes impedem declarar conclusão integral. Entradas de estoque e cálculo por grupo estão no módulo de produtos; RN0051 e RN0014 foram implementados na revisão de 01/12/2026; IA tem documentação própria e autenticação permanece fora de escopo. A análise por categoria de RF0055 está descrita abaixo. Não há cancelamento pelo cliente, recusa de troca, reembolso de sete dias ou etapa adicional para gerar cupom.
 
 Carrinhos anteriores sem reserva são conciliados pela última inclusão auditada, preservando seu vencimento. Sem prazo auditável ou com prazo vencido, a massa é preservada como item retirado e exige reinclusão, sem fabricar bloqueio ou baixa anteriores.
 
@@ -109,7 +121,7 @@ V10 cria `resultado_operadora_cartao`, associada ao ID do cartão salvo. O cart�
 
 Uma validação pode encontrar mais de uma violação ao mesmo tempo. O motivo gravado em `pedido.motivo_resultado` segue a precedência declarada em `MotivoReprovacao`: RESERVA_EXPIRADA, RESERVA_INVALIDA, CUPOM_INVALIDO, OPERADORA_INDISPONIVEL e OPERADORA_RECUSOU, da causa mais estrutural para a mais específica do meio de pagamento. A escolha não depende da ordem em que as checagens aparecem no código e é coberta por `MotivoReprovacaoTest`. RESERVA_EXPIRADA continua sendo o motivo que encerra as reservas como EXPIRADA; os demais as liberam.
 
-Após a autorização, confirmar o recebimento da troca sempre gera crédito e reentrada no estoque, sem opção de não retornar. Chamadas repetidas não duplicam esses efeitos.
+Após a autorização, confirmar o recebimento exige retornarEstoque=true ou false. Ambos geram crédito e encerram em TROCADO; somente true reentra no estoque. Repetição com a mesma escolha não duplica efeitos; escolha diferente após recebimento retorna 409 RECEBIMENTO_TROCA_CONFLITO.
 
 O enunciado recebido usa a expressão contraditória "retirar" e "voltam ao carrinho" para itens cujo bloqueio expirou. A decisão adotada é retirada com histórico visível e **reinclusão manual** para criar novo bloqueio; compra fica indisponível quando não houver itens válidos. Esta interpretação precisa de aceite do professor antes de afirmar aderência literal. O enunciado também cita RF/RNF para algumas operações com numeração diferente de `DRS_LES_2_2026.docx`; a matriz acima usa os identificadores desse DRS. Não extrapolar equivalência entre versões sem confirmação.
 
@@ -117,8 +129,34 @@ O enunciado recebido usa a expressão contraditória "retirar" e "voltam ao carr
 
 A meta de aceite desta entrega para a consulta gráfica é **2 segundos**, conforme orientação posterior do usuário. O RNF0011 no DRS permanece em **1 segundo**; passar no teste de 2 segundos não comprova, por si só, conformidade com esse limite do DRS. As demais consultas e seus testes mantêm os limites anteriores.
 
-`GET /api/v1/admin/analise-vendas` recebe `inicio`, `fim` (datas inclusivas) e parâmetros repetidos `categorias`. RN0072 admite de 1 a 24 meses cobertos, contando os meses extremos inclusive. Retorna `meses` em `AAAA-MM` e `series` com código, descrição e valores em reais, inclusive meses sem vendas. RN0074 contabiliza apenas pedidos cujo estado **atual** é `APROVADA`, `EM_TRANSPORTE` ou `ENTREGUE`; exclui `EM_PROCESSAMENTO`, `REPROVADA`, `EM_TROCA`, `TROCA_AUTORIZADA` e `TROCADO`. O mês é o da criação do pedido em `America/Sao_Paulo`. RNF0045 põe a legenda com nome e cor abaixo do gráfico.
+`GET /api/v1/admin/analise-vendas` recebe `inicio`, `fim` (datas inclusivas) e parâmetros repetidos `categorias`. RN0072 admite de 1 a 24 meses civis abrangidos, contando os meses extremos inclusive e aceitando dias parciais. Retorna `meses` em `AAAA-MM` e `series` com código, descrição e valores em reais, inclusive meses sem vendas. RN0074 contabiliza apenas pedidos cujo estado **atual** é `APROVADA`, `EM_TRANSPORTE` ou `ENTREGUE`; exclui `EM_PROCESSAMENTO`, `REPROVADA`, `EM_TROCA`, `TROCA_AUTORIZADA` e `TROCADO`. O mês é o da criação do pedido em `America/Sao_Paulo`. RNF0045 põe a legenda com nome e cor abaixo do gráfico.
 
-O total histórico do pedido, incluindo desconto e frete, é distribuído proporcionalmente aos subtotais históricos dos itens; se todos forem zero, divide-se igualmente. Cada parcela de item é repartida entre as categorias **atuais** do produto. Centavos restantes são atribuídos em ordem de ID do item e código da categoria. Assim, editar categorias pode reclassificar vendas antigas, sem alterar o total do pedido. A consulta lê o PostgreSQL a cada requisição, sem cache ou `localStorage`; a V16 usa `entregue_em` para preservar vendas após troca.
+O total histórico do pedido, incluindo desconto e frete, é distribuído proporcionalmente aos subtotais históricos dos itens; se todos forem zero, divide-se igualmente. Cada parcela de item é repartida entre as categorias **atuais** do produto. Centavos restantes são atribuídos em ordem de ID do item e código da categoria. Assim, editar categorias pode reclassificar vendas antigas, sem alterar o total do pedido. A consulta lê o PostgreSQL a cada requisição, sem cache ou `localStorage`; a V18 filtra os estados atuais do DRS e preserva `entregue_em` apenas como histórico.
 
-O dashboard oferece seleção de `ADMIN_DEMO`/`CLIENTE_DEMO`. A tela bloqueia o perfil cliente e a API retorna 403 para qualquer valor diferente de `ADMIN_DEMO` no cabeçalho `X-Demo-Perfil`. Esse cabeçalho é forjável: demonstra a regra funcional, **não autentica nem protege o acesso real**. A análise antiga e a exportação CSV foram retiradas da rota integrada. A massa de teste funcional cria compras pelo caso de uso de venda com relógio controlado e confirma entrega pelo fluxo administrativo.
+O dashboard oferece seleção de `ADMIN_DEMO`/`CLIENTE_DEMO`. A tela bloqueia o perfil cliente e a API retorna 403 para qualquer valor diferente de `ADMIN_DEMO` no cabeçalho `X-Demo-Perfil`. Esse cabeçalho é forjável: demonstra a regra funcional, **não autentica nem protege o acesso real**. A análise antiga foi retirada da rota integrada; RF0058 agora exporta o resultado da consulta integrada em CSV. A massa de teste funcional cria compras pelo caso de uso de venda com relógio controlado e confirma entrega pelo fluxo administrativo.
+
+## RF0044 — escolha de retorno ao estoque em 01/12/2026
+
+A tela administrativa exige selecionar Sim ou Não, sem opção pré-selecionada, ao receber
+uma troca autorizada. A decisão vale para os itens da solicitação e aparece após o recebimento.
+API exige `retornarEstoque` booleano não nulo. Ambos os caminhos geram um único cupom e
+encerram a troca em TROCADO; compra parcial permanece ENTREGUE e integral fica TROCADO.
+Repetições iguais são idempotentes; decisão oposta após recebimento retorna 409 e não altera
+efeitos anteriores. Usa o campo existente, sem migração nem alteração retroativa.
+RN0050 permanece parcial por decisão explícita do usuário: fornecedor não será incluído nesta entrega.
+
+
+## Preparação da entrega final — 02/12/2026
+
+Por solicitação do usuário, a interpretação de RN0034/RN0035 foi alinhada ao roteiro:
+com múltiplos cartões, todos exigem R$ 10, mesmo com cupom; a exceção vale apenas para
+um único cartão quitando o saldo após cupons. RF0056 aceita datas exatas inclusivas;
+RN0072 limita os meses civis abrangidos a 24, sem exigir meses completos.
+`tools/entrega/preparar.ps1` executa carga explícita idempotente: cinco produtos, dez
+pedidos históricos fictícios para 10/11/2025–15/03/2026 e, com `-ClienteId`, um cupom
+inicial de R$ 50 para cliente ativo já cadastrado. Sem mudanças de esquema ou migrações
+anteriores; sem criação automática de cupons para novos clientes. Crédito utilizado
+não é reativado. Consulte `tools/entrega/README.md` para comandos e valores do ensaio.
+Testes rastreáveis: VendaApiTest RN0034/RN0035 (três cartões, rejeição e correção),
+AnaliseVendasApiTest RF0056 (limites inclusivos no fuso), CargaEntregaTest RF0037/RF0055
+(idempotência), VendasLojaIT RN0034/RN0035 e AnaliseVendasIT RF0056 na interface.

@@ -326,6 +326,29 @@ class VendaApiTest extends br.com.auralab.PostgresTest {
         .isEqualTo("ATIVO");
   }
 
+  @Test
+  void RN0034_RN0035_entregaTresCartoesECupomRecusaCincoEAceitaCorrecao() throws Exception {
+    adicionar(1L, 1);
+    long c1 = criarCartao(), c2 = criarCartao(), c3 = criarCartao();
+    long cupom = inserirCupomTroca(new BigDecimal("20.00"));
+    BigDecimal restante = resumoTotal(ENDERECO, null).subtract(new BigDecimal("20.00"));
+    var payload = new java.util.HashMap<String, Object>();
+    payload.put("enderecoId", ENDERECO);
+    payload.put("cuponsTroca", List.of(cupom));
+    payload.put("cartoes", List.of(Map.of("cartaoId", c1, "valor", "5.00"),
+        Map.of("cartaoId", c2, "valor", "10.00"),
+        Map.of("cartaoId", c3, "valor", restante.subtract(new BigDecimal("15.00")))));
+    mvc.perform(post(base() + "/pedidos").contentType(JSON).content(json.writeValueAsString(payload)))
+        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("CARTAO_MINIMO"));
+    assertThat(jdbc.queryForObject("select count(*) from pedido", Integer.class)).isZero();
+    assertThat(jdbc.queryForObject("select situacao from cupom where id=?", String.class, cupom)).isEqualTo("ATIVO");
+    payload.put("cartoes", List.of(Map.of("cartaoId", c1, "valor", "10.00"),
+        Map.of("cartaoId", c2, "valor", "10.00"),
+        Map.of("cartaoId", c3, "valor", restante.subtract(new BigDecimal("20.00")))));
+    mvc.perform(post(base() + "/pedidos").contentType(JSON).content(json.writeValueAsString(payload)))
+        .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("APROVADA"));
+  }
+
   // ---- RN0036: cupons superam o total e geram cupom de troco ----
 
   @Test

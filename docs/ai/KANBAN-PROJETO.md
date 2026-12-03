@@ -2,6 +2,9 @@
 
 ## Concluído
 
+- Dashboard: cores fixas, estados do DRS, meses completos e exportação CSV (REV-01/02/03/04)
+- Maior custo histórico e autorização demonstrativa de margem (REV-07/09)
+
 - Integrar o dashboard administrativo às vendas reais
 - Comparar vendas mensais por categoria no gráfico
 - Completar o cadastro e os filtros de produtos
@@ -15,14 +18,10 @@
 ## A fazer
 
 - Documentar a equivalência dos campos de produtos de beleza com o DRS, sem cadastrar campos editoriais exclusivos de livros
-- Cadastrar o fornecedor nas entradas de estoque
-- Precificar itens pelo maior custo registrado
-- Validar a margem de lucro e a autorização do gerente
-- Exportar os dados do gráfico de vendas em planilha
+- RN0050 parcial por decisão do usuário: fornecedor na entrada adiado
 - Atender ao limite de um segundo nas consultas
 - Validar o fluxo completo da consultora pela tela
 - Consolidar a evidência do ajuste aura-v2 já registrado e avaliar a qualidade das recomendações pela tela
-- Melhorar o dashboard com uma cor fixa por categoria, preservada ao alterar filtros (REV-01)
 - Revisar a decisão sobre status final da troca e contabilização no dashboard, sem alterar o fluxo antes da escolha do usuário (REV-08 e REV-02)
 - Confirmar as regras ambíguas do DRS com o professor
 - Executar a aceitação final dos fluxos com o grupo
@@ -92,3 +91,17 @@ Foram localizadas implementações e testes para CRUD de clientes, endereços/ca
 Não classificar toda a loja como protótipo local: `frontend/js/app.js` encaminha produtos, perfil, vendas, pedidos, dashboard e consultora para módulos integrados. A presença de código antigo em `store.js` não prova que ele atende uma rota atual. Esta revisão não equivale a validação de todas as telas em execução nem a auditoria exaustiva de cada escrita.
 
 Ordem sugerida, sujeita à seleção do usuário: REV-01; decisões REV-02/08/11; estoque e preço REV-06/07/09; exportação REV-03; documentação REV-18/20; demais itens conforme necessidade. REV-10 e REV-05 são decisões de consistência que podem ser adiadas. Nenhum item exige introduzir autenticação ou transformar cosméticos em livros.
+
+## Implementação aprovada — 01/12/2026
+
+REV-01, REV-02, REV-03, REV-04, REV-07 e REV-09 implementados nesta revisão; os registros
+anteriores descrevem a análise original, não o comportamento vigente. Meses completos e CSV
+foram escolhidos pelo usuário. Maior custo histórico com preservação de preços existentes;
+confirmação simples de margem sem autenticação. Conferir resultados em OPERACAO-E-TESTES.md.
+Fornecedores, categorias históricas, troca e auditoria da IA ficam fora deste incremento.
+
+## RF0044 — 01/12/2026
+
+REV-11 implementado: recebimento com escolha Sim/Não de retorno ao estoque, cupom em ambos
+os casos e decisão auditada. Repetição idempotente e conflito para escolha oposta após receber.
+RN0050 continua parcial, sem implementação de fornecedor, conforme instrução do usuário.

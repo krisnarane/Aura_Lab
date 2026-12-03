@@ -200,6 +200,29 @@ class VendasLojaIT extends PostgresTest {
   }
 
   @Test
+  void RN0034_RN0035_entregaTresCartoesECupom() {
+    long c1 = inserirCartao(), c2 = inserirCartao(), c3 = inserirCartao();
+    long cupom = inserirCupomTroca("20.00");
+    loja.entrar(CLIENTE);
+    loja.adicionar(PRODUTO, 1);
+    loja.esperarBadge(1);
+    loja.abrirCheckout();
+    loja.escolherEndereco(ENDERECO);
+    loja.marcarCupom(cupom);
+    loja.valorCartao(c1, "5.00");
+    loja.valorCartao(c2, "10.00");
+    loja.valorCartao(c3, "71.90");
+    loja.finalizar();
+    assertThat(loja.temErro()).isTrue();
+    assertThat(jdbc.queryForObject("select count(*) from pedido", Integer.class)).isZero();
+    loja.valorCartao(c1, "10.00");
+    loja.valorCartao(c3, "66.90");
+    loja.finalizar();
+    assertThat(loja.temErro()).isFalse();
+    assertThat(jdbc.queryForObject("select status from pedido", String.class)).isEqualTo("APROVADA");
+  }
+
+  @Test
   void RN0035_cartaoAbaixoDe10ComCupomDeTroca() {
     long cartao = inserirCartao();
     long cupom = inserirCupomTroca("101.90"); // total 106,90 - 5,00 no cartão
@@ -647,6 +670,7 @@ class VendasLojaIT extends PostgresTest {
     aguardar("[data-testid='troca-1']");
     loja.abrir("/admin/trocas");
     clicar("[data-autorizar]");
+    new org.openqa.selenium.support.ui.Select(aguardar("[name='retornarEstoque']")).selectByValue("true");
     clicar("[data-testid='receber-troca'] button");
     new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(20)).ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> aguardar("[data-testid='troca-1']").getText().contains("TROCADO"));
     assertThat(jdbc.queryForObject("select estoque from produto where id=1", Integer.class))
@@ -678,14 +702,16 @@ class VendasLojaIT extends PostgresTest {
     aguardar("[data-testid='troca-2']");
     loja.abrir("/admin/trocas");
     clicar("[data-autorizar]");
+    new org.openqa.selenium.support.ui.Select(aguardar("[name='retornarEstoque']")).selectByValue("false");
     clicar("[data-testid='receber-troca'] button");
     new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(20)).ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> aguardar("[data-testid='troca-2']").getText().contains("TROCADO"));
+    assertThat(aguardar("[data-testid='troca-2']").getText()).contains("Retorno ao estoque: Não");
     assertThat(jdbc.queryForObject("select status from pedido where id=?", String.class, segundo))
         .isEqualTo("TROCADO");
     assertThat(jdbc.queryForObject("select estoque from produto where id=1", Integer.class))
-        .isEqualTo(24);
+        .isEqualTo(23);
     assertThat(jdbc.queryForObject("select count(*) from movimentacao_estoque", Integer.class))
-        .isEqualTo(4);
+        .isEqualTo(3);
     assertThat(
             jdbc.queryForObject(
                 "select count(*) from cupom where origem like 'Troca recebida%'", Integer.class))

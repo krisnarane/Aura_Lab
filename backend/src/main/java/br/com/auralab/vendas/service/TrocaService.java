@@ -189,10 +189,12 @@ public class TrocaService {
   }
 
   @Transactional
-  public TrocaView receber(Long id) {
+  public TrocaView receber(Long id, boolean retornarEstoque) {
     repo.bloquearFluxo();
     var antes = buscar(null, id);
     if ("TROCADO".equals(antes.status())) {
+      if (!Objects.equals(antes.retornarEstoque(), retornarEstoque))
+        throw new RegraNegocioException("RECEBIMENTO_TROCA_CONFLITO", "A troca já foi recebida com outra decisão de estoque.");
       return antes;
     }
     RegrasCicloVenda.exigirEstado(antes.status(), "TROCA_AUTORIZADA");
@@ -204,7 +206,7 @@ public class TrocaService {
     cupom.definirInstante(reservas.agora());
     cupons.saveAndFlush(cupom);
     em.refresh(cupom);
-    for (var item : repo.itensTroca(id)) {
+    if (retornarEstoque) for (var item : repo.itensTroca(id)) {
         repo.reentrar(
             id(item, "produto_id"), qtd(item, "quantidade"), id(item, "id"), reservas.agora());
         auditoria.registrarComo(
@@ -217,7 +219,7 @@ public class TrocaService {
             Map.of("retornarEstoque", false),
             Map.of("produtoId", id(item, "produto_id"), "quantidade", qtd(item, "quantidade")));
     }
-    repo.receber(id, true, cupom.getId(), reservas.agora());
+    repo.receber(id, retornarEstoque, cupom.getId(), reservas.agora());
     ciclo.registrarCupom(antes.clienteId(), cupom);
     if (antes.integral())
       mudarCompra(antes, "TROCA_AUTORIZADA", "TROCADO", "RECEBER_TROCA_INTEGRAL");

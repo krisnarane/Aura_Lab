@@ -87,10 +87,10 @@ class AnaliseVendasApiTest extends PostgresTest {
     jdbc.update("insert into produto_categoria values(1,'FACE')");
     long outubro = comprar(1);
     BigDecimal total = jdbc.queryForObject("select total from pedido where id=?", BigDecimal.class, outubro);
-    // RN0074: uma compra só entra depois de atingir ENTREGUE.
+    // RN0074: APROVADA já integra o histórico.
     var aprovada = consultar("2026-09-01", "2026-11-30", "FACE");
     assertThat(aprovada.path("meses").toString()).isEqualTo("[\"2026-09\",\"2026-10\",\"2026-11\"]");
-    assertThat(aprovada.path("series").get(0).path("valores").get(1).decimalValue()).isZero();
+    assertThat(aprovada.path("series").get(0).path("valores").get(1).decimalValue()).isEqualByComparingTo(total);
     entregar(outubro);
     var entregue = consultar("2026-09-01", "2026-11-30", "FACE");
     assertThat(entregue.path("series").get(0).path("valores").get(1).decimalValue()).isEqualByComparingTo(total);
@@ -104,32 +104,32 @@ class AnaliseVendasApiTest extends PostgresTest {
     assertThat(consultar("2026-11-01", "2026-11-30", "FACE").path("series").get(0).path("valores").get(0).decimalValue()).isPositive();
   }
 
-  /** RN0074: somente pedidos que já chegaram a ENTREGUE entram, mesmo após troca integral. */
-  @Test void RN0074_apenasPedidosHistoricamenteEntreguesEntramNoCalculo() throws Exception {
+  /** RN0074: somente estados atuais APROVADA, EM_TRANSPORTE e ENTREGUE entram. */
+  @Test void RN0074_apenasEstadosAtuaisDoDrsEntramNoCalculo() throws Exception {
     jdbc.update("delete from produto_categoria where produto_id=1");
     jdbc.update("insert into produto_categoria values(1,'FACE')");
     long pedido = comprar(1);
     BigDecimal total = jdbc.queryForObject("select total from pedido where id=?", BigDecimal.class, pedido);
     assertThat(statusAtual(pedido)).isEqualTo("APROVADA");
-    assertThat(valorDeOutubro("FACE")).as("APROVADA").isZero();
+    assertThat(valorDeOutubro("FACE")).as("APROVADA").isEqualByComparingTo(total);
     mvc.perform(post("/api/v1/admin/pedidos/" + pedido + "/despacho")
         .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
     assertThat(statusAtual(pedido)).isEqualTo("EM_TRANSPORTE");
-    assertThat(valorDeOutubro("FACE")).as("EM_TRANSPORTE").isZero();
+    assertThat(valorDeOutubro("FACE")).as("EM_TRANSPORTE").isEqualByComparingTo(total);
     mvc.perform(post("/api/v1/admin/pedidos/" + pedido + "/entrega")
         .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
     assertThat(statusAtual(pedido)).isEqualTo("ENTREGUE");
     assertThat(valorDeOutubro("FACE")).as("ENTREGUE").isEqualByComparingTo(total);
-    // A evidência histórica permanece mesmo quando a troca integral altera o status corrente.
+    // Troca integral fica fora do gráfico, mesmo com evidência histórica de entrega.
     for (String depoisDaEntrega : List.of("EM_TROCA", "TROCA_AUTORIZADA", "TROCADO")) {
       jdbc.update("update pedido set status=? where id=?", depoisDaEntrega, pedido);
-      assertThat(valorDeOutubro("FACE")).as(depoisDaEntrega).isEqualByComparingTo(total);
+      assertThat(valorDeOutubro("FACE")).as(depoisDaEntrega).isZero();
     }
     // Estados que nunca chegaram a ENTREGUE continuam fora do cálculo.
     long naoEntregue = comprar(1);
     for (String fora : List.of("EM_PROCESSAMENTO", "REPROVADA")) {
       jdbc.update("update pedido set status=? where id=?", fora, naoEntregue);
-      assertThat(valorDeOutubro("FACE")).as(fora).isEqualByComparingTo(total);
+      assertThat(valorDeOutubro("FACE")).as(fora).isZero();
     }
   }
 
@@ -141,7 +141,7 @@ class AnaliseVendasApiTest extends PostgresTest {
     assertThat(statusAtual(reprovado)).isEqualTo("REPROVADA");
     assertThat(valorDeOutubro("FACE")).isZero();
     long aprovado = comprar(1);
-    assertThat(valorDeOutubro("FACE")).isZero();
+    assertThat(valorDeOutubro("FACE")).isPositive();
   }
 
   private String statusAtual(long pedido) {
@@ -158,7 +158,7 @@ class AnaliseVendasApiTest extends PostgresTest {
     jdbc.update("insert into produto_categoria values(1,'FACE'),(1,'MAQUIAGEM'),(2,'SKINCARE')");
     long pedido = comprar(1, 2);
     entregar(pedido);
-    var resultado = consultar("2026-10-12", "2026-10-12", "FACE", "MAQUIAGEM", "SKINCARE");
+    var resultado = consultar("2026-10-01", "2026-10-31", "FACE", "MAQUIAGEM", "SKINCARE");
     var soma = BigDecimal.ZERO;
     for (var serie : resultado.path("series")) soma = soma.add(serie.path("valores").get(0).decimalValue());
     var total = jdbc.queryForObject("select total from pedido where id=?", BigDecimal.class, pedido);
@@ -171,22 +171,39 @@ class AnaliseVendasApiTest extends PostgresTest {
     // A categoria atual reclassifica o histórico sem alterar o total do pedido.
     jdbc.update("delete from produto_categoria where produto_id=2");
     jdbc.update("insert into produto_categoria values(2,'OLHOS')");
-    assertThat(consultar("2026-10-12", "2026-10-12", "SKINCARE")
+    assertThat(consultar("2026-10-01", "2026-10-31", "SKINCARE")
         .path("series").get(0).path("valores").get(0).decimalValue()).isZero();
   }
 
   @Test void RN0072_periodoDeveCobrirDeUmAVinteEQuatroMeses() throws Exception {
-    // Meses cobertos, não dias: um mês parcial já conta como um (mesma granularidade do RN0071).
+    assertThat(consultar("2024-02-01", "2024-02-29", "FACE").path("meses").size()).isEqualTo(1);
+    // RN0072: até 24 meses civis; dias extremos podem ser parciais.
     assertThat(consultar("2026-10-01", "2026-10-31", "FACE").path("meses").size()).isEqualTo(1);
-    assertThat(consultar("2026-10-12", "2026-10-12", "FACE").path("meses").size()).isEqualTo(1);
     assertThat(consultar("2026-01-01", "2027-12-31", "FACE").path("meses").size()).isEqualTo(24);
-    for (String[] excedente : List.of(new String[] {"2026-01-01", "2028-01-01"},
+    for (String[] excedente : List.of(new String[] {"2026-01-01", "2028-01-31"},
         new String[] {"2026-01-31", "2028-12-01"}))
       mvc.perform(get("/api/v1/admin/analise-vendas").header("X-Demo-Perfil", "ADMIN_DEMO")
           .param("inicio", excedente[0]).param("fim", excedente[1]).param("categorias", "FACE"))
           .andExpect(status().isBadRequest())
           .andExpect(jsonPath("$.codigo").value("PERIODO_INVALIDO"))
           .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.containsString("24 meses")));
+  }
+
+  @Test void RF0056_datasExatasIncluemUltimoDiaEExcluemVizinhos() throws Exception {
+    jdbc.update("delete from produto_categoria where produto_id=1");
+    jdbc.update("insert into produto_categoria values(1,'FACE')");
+    long antes = comprar(1), primeiro = comprar(1), ultimo = comprar(1), depois = comprar(1);
+    jdbc.update("update pedido set criado_em='2025-11-09 23:59:59-03' where id=?", antes);
+    jdbc.update("update pedido set criado_em='2025-11-10 00:00:00-03' where id=?", primeiro);
+    jdbc.update("update pedido set criado_em='2026-03-15 23:59:59-03' where id=?", ultimo);
+    jdbc.update("update pedido set criado_em='2026-03-16 00:00:00-03' where id=?", depois);
+    var resultado = consultar("2025-11-10", "2026-03-15", "FACE");
+    var valores = resultado.path("series").get(0).path("valores");
+    assertThat(valores.size()).isEqualTo(5);
+    assertThat(valores.get(0).decimalValue()).isEqualByComparingTo("106.90");
+    assertThat(valores.get(4).decimalValue()).isEqualByComparingTo("106.90");
+    assertThat(valores.get(1).decimalValue()).isZero();
+    assertThat(consultar("2026-03-15", "2026-03-15", "FACE").path("meses").size()).isEqualTo(1);
   }
 
   @Test void RF0055_datasCategoriasEPerfilInvalidos() throws Exception {

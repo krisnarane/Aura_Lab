@@ -9,6 +9,7 @@ import java.util.*;
  */
 public class RegraNegocioException extends RuntimeException {
   private final String codigo;
+  private Map<String, String> detalhes = Map.of();
   private static final Set<String> AUSENTES =
       Set.of(
           "CLIENTE_NAO_ENCONTRADO",
@@ -39,11 +40,17 @@ public class RegraNegocioException extends RuntimeException {
           "PRODUTO_INDISPONIVEL",
           "CUPOM_INVALIDO",
           "IDEMPOTENCIA_CONFLITO",
-          "PEDIDO_LEGADO");
+          "PEDIDO_LEGADO",
+          "RECEBIMENTO_TROCA_CONFLITO");
 
   public RegraNegocioException(String codigo, String mensagem) {
     super(mensagem);
     this.codigo = codigo;
+  }
+
+  public RegraNegocioException(String codigo, String mensagem, Map<String, String> detalhes) {
+    this(codigo, mensagem);
+    this.detalhes = Map.copyOf(detalhes);
   }
 
   public String getCodigo() {
@@ -55,6 +62,7 @@ public class RegraNegocioException extends RuntimeException {
   }
 
   public Map<String, String> getCampos() {
+    if (!detalhes.isEmpty()) return detalhes;
     String campo =
         switch (codigo) {
           case "DDD_INVALIDO" -> "telefoneDdd";

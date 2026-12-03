@@ -30,7 +30,7 @@ function erroHtml(err) {
   const campos = Object.entries(err.campos || {})
     .map(([k, v]) => `${e(k)}: ${e(v)}`)
     .join(" · ");
-  return `<div class="alert alert-danger" data-testid="erro-api" role="alert">${e(err.message)}${campos ? `<small>${campos}</small>` : ""}</div>`;
+  return `<div class="alert alert-danger" data-testid="erro-api" data-form-error role="alert">${e(err.message)}${campos ? `<small>${campos}</small>` : ""}</div>`;
 }
 
 async function lista(raiz, navegar, toast) {
@@ -109,32 +109,51 @@ async function lista(raiz, navegar, toast) {
     Object.entries(d).forEach(([k, v]) => v && p.set(k, v));
     navegar(`/admin/produtos?${p}`);
   };
-  raiz.querySelector("[data-testid=form-produto]")?.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const d = objetoForm(ev.currentTarget);
-    const dados = {
-      nome: d.nome,
-      marca: d.marca,
-      descricao: d.descricao,
-      imagemUrl: d.imagemUrl,
-      categorias: categoriasMarcadas(ev.currentTarget),
-      grupoPrecificacao: d.grupoPrecificacao,
-      preco: Number(d.preco),
-      estoque: Number(d.estoque),
-      visivel: d.visivel === "on",
+  const formProduto = raiz.querySelector("[data-testid=form-produto]");
+  if (formProduto) {
+    formProduto.insertAdjacentHTML("beforeend", '<div data-testid="resultado-preco" aria-live="polite"></div>');
+    const mensagem = formProduto.querySelector('[data-testid="resultado-preco"]');
+    if (atual?.valorCusto == null) mensagem.textContent = "A margem poderá ser calculada após a primeira entrada de estoque.";
+    let confirmacao = null;
+    let enviando = false;
+    const invalidar = () => {
+      confirmacao = null;
+      mensagem.replaceChildren();
     };
-    executar(
-      ev.currentTarget,
-      () => {
-        // Caixas de seleção não aceitam `required`; o aviso evita depender do 400 da API.
-        if (!dados.categorias.length)
-          throw new Error("Marque ao menos uma categoria do produto.");
-        return atual ? service.editar(atual.id, dados) : service.cadastrar(dados);
-      },
-      toast,
-      () => navegar("/admin/produtos"),
-    );
-  });
+    formProduto.addEventListener("input", invalidar);
+    formProduto.addEventListener("change", invalidar);
+    async function salvar(autorizacao = null) {
+      if (enviando) return;
+      const d = objetoForm(formProduto);
+      const dados = {
+        nome: d.nome, marca: d.marca, descricao: d.descricao, imagemUrl: d.imagemUrl,
+        categorias: categoriasMarcadas(formProduto), grupoPrecificacao: d.grupoPrecificacao,
+        preco: Number(d.preco), estoque: Number(d.estoque), visivel: d.visivel === "on",
+        autorizarAbaixoMargem: Boolean(autorizacao), minimoConfirmado: autorizacao,
+      };
+      if (!dados.categorias.length) { mensagem.innerHTML = erroHtml(new Error("Marque ao menos uma categoria do produto.")); return; }
+      enviando = true;
+      const controles = [...formProduto.querySelectorAll("input,textarea,select,button")];
+      controles.forEach(c => c.disabled = true);
+      try {
+        if (atual) await service.editar(atual.id, dados);
+        else await service.cadastrar(dados);
+        if (formProduto.isConnected) { toast("Produto salvo."); navegar("/admin/produtos"); }
+      } catch (erro) {
+        if (!formProduto.isConnected) return;
+        if (erro.codigo === "PRECO_ABAIXO_MARGEM") {
+          confirmacao = erro.campos.precoMinimo;
+          mensagem.innerHTML = `<div role="alert" class="alert alert-warning" data-testid="confirmacao-margem"><p>O preço mínimo pelo grupo é ${e(formatarMoeda(confirmacao))}. Você informou ${e(formatarMoeda(erro.campos.precoSolicitado))}.</p><p><strong>Autorizar preço abaixo da margem?</strong></p><button type="button" class="btn btn-outline-secondary" data-testid="cancelar-margem">Cancelar</button> <button type="button" class="btn aura-btn" data-testid="autorizar-margem">Autorizar e salvar</button></div>`;
+          mensagem.querySelector('[data-testid="cancelar-margem"]').onclick = invalidar;
+          mensagem.querySelector('[data-testid="autorizar-margem"]').onclick = () => salvar(confirmacao);
+        } else mensagem.innerHTML = erroHtml(erro);
+      } finally {
+        enviando = false;
+        controles.forEach(c => c.disabled = false);
+      }
+    }
+    formProduto.addEventListener("submit", ev => { ev.preventDefault(); salvar(); });
+  }
 }
 
 async function motivo(raiz, navegar, toast, id, acao) {

@@ -44,7 +44,7 @@ Controllers não acessam repositories diretamente. `ClienteMapper` somente conve
 | `ValidadorCliente` | Normalizações e validações reutilizadas |
 | `CarrinhoService` | Adicionar, alterar quantidade, remover e visualizar itens do carrinho validando estoque (RF0031/RF0032/RN0031) |
 | `VendaService` | Realizar/finalizar compra (RF0033/RF0038), endereço (RF0035), frete (RF0034), composição de pagamento e RN0033–RN0036; gera cupom de troco e reaproveita `EnderecoService`/`CartaoService` para incorporar endereço/cartão novos |
-| `AnaliseVendasService` | RF0055/RN0072/RN0074: consulta PostgreSQL de pedidos historicamente entregues, período de até 24 meses, rateio determinístico e agrupamento mensal |
+| `AnaliseVendasService` | RF0055/RN0072/RN0074: consulta PostgreSQL por status atual APROVADA/EM_TRANSPORTE/ENTREGUE, período de até 24 meses, rateio determinístico e agrupamento mensal |
 
 Não há `SenhaService`, `BandeiraService`, `AuthService` ou domínio `UsuarioAcesso` no desenho atual.
 
@@ -68,7 +68,7 @@ Produto 0..* ── 1..* CategoriaProduto
 - `TransacaoCliente` é projeção persistida dos eventos reais, com origem LEGADO identificada.
 - `AuditoriaCliente` registra contexto do cliente, entidade, identificador, operação, instante, ator e snapshots JSON permitidos.
 - `Produto` contém nome, marca, descrição, URL de imagem externa, preço, estoque, categorias, situação (`ativo`), visibilidade (`visivel`) e o último motivo de ativação e de inativação. `produto_categoria` resolve a relação muitos para muitos. Histórico completo fica em `AuditoriaProduto`; inativar força `visivel = false` e ativar não republica automaticamente.
-- `Produto` referencia um `GrupoPrecificacao` obrigatório e guarda o último `valorCusto`; `EntradaEstoque` guarda cada lançamento com quantidade, custo, data e preço calculado. A V13 preenche `PADRAO` nos produtos anteriores. `ProdutoSpecifications` combina os filtros administrativos de RF0015.
+- `Produto` referencia um `GrupoPrecificacao` obrigatório e guarda o maior `valorCusto` histórico; `EntradaEstoque` guarda cada lançamento com quantidade, custo, data e preço calculado. A V13 preenche `PADRAO` nos produtos anteriores. `ProdutoSpecifications` combina os filtros administrativos de RF0015.
 
 As figuras canônicas do estado implementado são:
 
@@ -89,7 +89,7 @@ V12 cria `pedido_analise_entregue_criado`, índice parcial em `(criado_em,id)` p
 
 V14 substitui o índice parcial da V12 por `pedido_analise_contabilizavel_criado`, para `APROVADA`, `EM_TRANSPORTE` e `ENTREGUE`; esse índice legado é removido pela V16. A V13 cria `grupo_precificacao` e `entrada_estoque`, com restrições de quantidade/custo/data. O job de inativação usa o mesmo bloqueio global de vendas e é desativado no perfil de teste.
 
-V16 acrescenta `pedido.entregue_em`, preenchido na transição administrativa para `ENTREGUE` e preservado nas transições de troca. O backfill usa somente status atual `ENTREGUE` ou auditoria de pedido que comprove a passagem por `ENTREGUE`; não infere entrega de outros estados. A consulta RF0055 usa `entregue_em is not null`, o que mantém no histórico pedidos posteriormente `TROCADO`, e usa o índice parcial `pedido_analise_entrega_criado`.
+V16 acrescenta `pedido.entregue_em`, preenchido na transição administrativa para `ENTREGUE` e preservado nas transições de troca. O backfill usa somente status atual `ENTREGUE` ou auditoria de pedido que comprove a passagem por `ENTREGUE`; não infere entrega de outros estados. Essa seleção era usada até V17. A V18 substitui o índice e a consulta passa a filtrar status atual APROVADA, EM_TRANSPORTE e ENTREGUE; trocas integrais ficam fora. O marcador de entrega é preservado.
 
 O módulo de vendas reutiliza a auditoria de clientes (`AuditoriaService` → `auditoria_cliente`) para RNF0012 e a `RegraNegocioException` compartilhada. O pedido guarda um snapshot do endereço de entrega e das parcelas de pagamento (sem PAN/CVV — apenas bandeira e quatro últimos dígitos na descrição). Entidades de vendas: `Carrinho` 1─* `ItemCarrinho`; `Pedido` 1─* `ItemPedido` e 1─* `PagamentoParte`, com `EnderecoEntrega` embutido; `Cupom` (PROMOCIONAL/TROCA). As coleções de itens e partes de pagamento do pedido usam carregamento em lote para evitar N+1 nas consultas cobertas pelo RNF0011.
 
@@ -121,4 +121,39 @@ V9 acrescenta reservas, itens retirados, notificações, trocas/itens de troca, 
 
 Novos contratos: `GET /admin/pedidos`, `GET /admin/pedidos/{id}`, `POST /admin/pedidos/{id}/despacho`, `/entrega`; `POST /clientes/{cliente}/pedidos/{pedido}/trocas`; `GET /clientes/{cliente}/trocas`, `/trocas/{id}`, `/notificacoes`; `GET /admin/trocas`; `POST /admin/trocas/{id}/autorizacao`, `/recebimento`. Checkout e solicitação aceitam Idempotency-Key. Erros mantêm `{codigo,mensagem,campos}`. Nenhum dado comercial é importado do localStorage.
 
-Na V10, `CheckoutService` orquestra `VendaService.finalizar` e `CicloPedidoService.validar` na mesma transação. `GatewayPagamentoSimulado` consulta `resultado_operadora_cartao` por `cartao_id` (padrão APROVADO sem configuração). A rota administrativa `/pagamento/validar` foi removida. `POST /clientes/{id}/pedidos` devolve o estado final da validação. `POST /admin/trocas/{id}/recebimento` não recebe decisão de estoque: a reentrada é obrigatória. Os dados de cartões não incorporados não são persistidos e seguem o resultado padrão.
+Na V10, `CheckoutService` orquestra `VendaService.finalizar` e `CicloPedidoService.validar` na mesma transação. `GatewayPagamentoSimulado` consulta `resultado_operadora_cartao` por `cartao_id` (padrão APROVADO sem configuração). A rota administrativa `/pagamento/validar` foi removida. `POST /clientes/{id}/pedidos` devolve o estado final da validação. `POST /admin/trocas/{id}/recebimento` exige corpo `{retornarEstoque: true|false}`; campo ausente/nulo retorna 400. A decisão persistida é auditada. Recebimento continua atômico e exige autorização anterior; false gera cupom e TROCADO sem movimentação de reentrada. Os dados de cartões não incorporados não são persistidos e seguem o resultado padrão.
+
+## Incremento dashboard e precificação — 01/12/2026
+
+V18 reconcilia o maior custo e audita sem alterar preços atuais. A mesma migração troca o
+índice da análise para os estados do DRS. Entrada recalcula pelo maior custo histórico;
+edição abaixo da margem usa confirmação por requisição, revalidada sob bloqueio e auditada.
+O contrato opcional autorizarAbaixoMargem/minimoConfirmado não introduz autenticação.
+CSV é gerado no navegador a partir do resultado consultado, sem endpoint adicional.
+RN0072 mantém datas na API; desde 02/12/2026 aceita dias parciais e a UI usa seletores de data.
+
+## RF0044 — escolha de retorno ao estoque em 01/12/2026
+
+A tela administrativa exige selecionar Sim ou Não, sem opção pré-selecionada, ao receber
+uma troca autorizada. A decisão vale para os itens da solicitação e aparece após o recebimento.
+API exige `retornarEstoque` booleano não nulo. Ambos os caminhos geram um único cupom e
+encerram a troca em TROCADO; compra parcial permanece ENTREGUE e integral fica TROCADO.
+Repetições iguais são idempotentes; decisão oposta após recebimento retorna 409 e não altera
+efeitos anteriores. Usa o campo existente, sem migração nem alteração retroativa.
+RN0050 permanece parcial por decisão explícita do usuário: fornecedor não será incluído nesta entrega.
+
+
+## Preparação da entrega final — 02/12/2026
+
+Por solicitação do usuário, a interpretação de RN0034/RN0035 foi alinhada ao roteiro:
+com múltiplos cartões, todos exigem R$ 10, mesmo com cupom; a exceção vale apenas para
+um único cartão quitando o saldo após cupons. RF0056 aceita datas exatas inclusivas;
+RN0072 limita os meses civis abrangidos a 24, sem exigir meses completos.
+`tools/entrega/preparar.ps1` executa carga explícita idempotente: cinco produtos, dez
+pedidos históricos fictícios para 10/11/2025–15/03/2026 e, com `-ClienteId`, um cupom
+inicial de R$ 50 para cliente ativo já cadastrado. Sem mudanças de esquema ou migrações
+anteriores; sem criação automática de cupons para novos clientes. Crédito utilizado
+não é reativado. Consulte `tools/entrega/README.md` para comandos e valores do ensaio.
+Testes rastreáveis: VendaApiTest RN0034/RN0035 (três cartões, rejeição e correção),
+AnaliseVendasApiTest RF0056 (limites inclusivos no fuso), CargaEntregaTest RF0037/RF0055
+(idempotência), VendasLojaIT RN0034/RN0035 e AnaliseVendasIT RF0056 na interface.

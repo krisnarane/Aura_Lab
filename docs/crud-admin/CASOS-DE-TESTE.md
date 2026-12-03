@@ -247,3 +247,38 @@ Resultados só podem ser marcados como aprovados após consultar os relatórios 
 | RF0051/RF0052/RN0061/RN0062/RNF0064 | Entrada válida soma estoque, recalcula preço e audita; inválidas preservam estado | `EntradaEstoqueApiTest`; `GrupoPrecificacaoTest`; `ProdutosCrudIT.RF0051_RF0052_RF0015_entradaEstoqueEConsultaPelaTela` |
 | RF0013/RN0016 | Elegibilidade, ator SISTEMA e idempotência | `InativacaoAutomaticaApiTest` |
 | RNF0011 / meta local RF0055 | Medição de desempenho documentada, mas não é critério de aceite desta rodada | `AnaliseVendasPerformanceTest.RF0055_RNF0011_consultaMilPedidosAteDoisSegundos` |
+
+## Dashboard e precificação — 01/12/2026
+
+| Requisitos | Cenários e classes |
+| --- | --- |
+| RN0074/RF0055 | AnaliseVendasApiTest: estados atuais contabilizáveis e trocas excluídas |
+| RN0072 | AnaliseVendasApiTest e analise-vendas.test.mjs: meses completos, 1/24/25 meses e bissexto |
+| RNF0043/RNF0045 | AnaliseVendasIT: cor computada de linha igual ao ponto, categorias distintas, estabilidade com filtro |
+| RF0058 | analise-vendas.test.mjs: CSV com zeros, centavos, acentos, escape e proteção de texto; AnaliseVendasIT: download real comparado à tabela e disponibilidade do botão |
+| RN0051 | PrecificacaoDrsApiTest: custos crescentes/decrescentes e estoque zerado |
+| RN0051/RNF0012 | MaiorCustoMigrationTest: preservação de preço, entradas e pedidos; auditoria de correção |
+| RN0014/RNF0012 | PrecificacaoDrsApiTest: bloqueio, mínimo atualizado, autorização e auditoria; ProdutosCrudIT: cancelar, invalidar e confirmar |
+
+## RF0044 — retorno opcional ao estoque
+
+CicloVendaApiTest cobre retorno positivo, negativo parcial/integral, campo ausente/nulo,
+autorização anterior, cupom único, repetição e conflito de escolha; auditoria persiste a decisão.
+VendasLojaIT CT058/CT059 cobre troca parcial com reentrada e integral sem reentrada,
+incluindo uso do cupom da primeira troca. `trocas-api.test.mjs` verifica transporte de true/false.
+
+
+## Entrega final — 02/12/2026
+
+- `VendaApiTest.RN0034_RN0035_entregaTresCartoesECupomRecusaCincoEAceitaCorrecao`:
+  três cartões + cupom, parcela R$ 5 recusada, correção aprovada sem consumo na tentativa inválida.
+- `VendasLojaIT.RN0034_RN0035_entregaTresCartoesECupom`: mesmo fluxo pelo navegador.
+- `AnaliseVendasApiTest.RF0056_datasExatasIncluemUltimoDiaEExcluemVizinhos`:
+  datas inclusivas de 10/11/2025 a 15/03/2026 em São Paulo; registros vizinhos excluídos.
+- `AnaliseVendasIT`: seletores de data preservam dias parciais, gráfico e CSV mantidos.
+- `CargaEntregaTest.RF0037_RF0055_cargaRepetidaPreservaCreditoEHistorico`:
+  carga idempotente, crédito somente para cliente indicado, estoque/crédito usado preservados,
+  séries Face/Skincare verificadas para o período da entrega.
+
+O cenário Selenium novo complementa os 63 métodos listados no PPT anterior; não altera
+os seletores do roteiro de gravação já entregue. Inclua-o na lista se for apresentá-lo.

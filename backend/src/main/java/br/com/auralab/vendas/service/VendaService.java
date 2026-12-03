@@ -285,8 +285,8 @@ public class VendaService {
    * nenhum cartão é aceito e cada cupom deve ser necessário (RN0036), gerando troco pela diferença.
    * Caso contrário, os cartões cobrem o restante exato e vale o mínimo de R$ 10,00 por cartão
    * (RN0034). A RN0035 abre uma única exceção: ao combinar cupons com cartões, "é permitido que
-   * seja realizado <b>um</b> pagamento de um valor menor que R$ 10,00 no cartão" — ou seja, no
-   * máximo uma parcela fica abaixo do mínimo, e só quando há cupons na composição.
+   * seja realizado <b>um</b> pagamento de um valor menor que R$ 10,00 no cartão" — ou seja,
+   * um único cartão paga o saldo restante abaixo do mínimo, quando há cupons na composição.
    */
   private BigDecimal validarComposicao(
       BigDecimal total,
@@ -315,12 +315,10 @@ public class VendaService {
     boolean combinaComCupons = !cuponsTroca.isEmpty() || promo.valor().compareTo(zero()) > 0;
     long abaixoDoMinimo =
         parcelas.stream().filter(pc -> pc.valor().compareTo(MIN_CARTAO) < 0).count();
-    if (abaixoDoMinimo > 0 && !combinaComCupons)
+    // RN0034/RN0035: exceção apenas para o saldo em um único cartão após cupons.
+    if (abaixoDoMinimo > 0 && !(combinaComCupons && parcelas.size() == 1))
       throw new RegraNegocioException(
-          "CARTAO_MINIMO", "Cada cartão deve receber no mínimo R$ 10,00.");
-    if (abaixoDoMinimo > 1)
-      throw new RegraNegocioException(
-          "CARTAO_MINIMO", "Ao combinar cupons, apenas um cartão pode receber menos de R$ 10,00.");
+          "CARTAO_MINIMO", "Cada cartão deve receber no mínimo R$ 10,00. A exceção com cupom vale somente para o saldo pago em um único cartão.");
     return zero();
   }
 

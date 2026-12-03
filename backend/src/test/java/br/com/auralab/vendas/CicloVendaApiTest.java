@@ -334,10 +334,10 @@ class CicloVendaApiTest extends PostgresTest {
     postJson("/admin/trocas/"+t+"/autorizacao",Map.of(),200);
     assertThat(jdbc.queryForObject("select count(*) from notificacao_venda where tipo='TROCA_AUTORIZADA'",Integer.class)).isEqualTo(1);
     var recebida =
-        postJson("/admin/trocas/" + t + "/recebimento", Map.of(), 200);
+        postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", true), 200);
     assertThat(recebida.path("cupom").path("valor").decimalValue()).isEqualByComparingTo("89.90");
     assertThat(estoque()).isEqualTo(24);
-    postJson("/admin/trocas/" + t + "/recebimento", Map.of(), 200);
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", true), 200);
     assertThat(contar("cupom")).isEqualTo(1);
     assertThat(contar("movimentacao_estoque")).isEqualTo(2);
   }
@@ -358,9 +358,38 @@ class CicloVendaApiTest extends PostgresTest {
     postJson("/admin/trocas/" + t + "/autorizacao", Map.of(), 200);
     assertThat(jdbc.queryForObject("select status from pedido", String.class))
         .isEqualTo("TROCA_AUTORIZADA");
-    postJson("/admin/trocas/" + t + "/recebimento", Map.of(), 200);
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", true), 200);
     assertThat(estoque()).isEqualTo(25);
     assertThat(jdbc.queryForObject("select status from pedido", String.class)).isEqualTo("TROCADO");
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+  void RF0044_RF0045_RNF0012_semReentradaExigeEscolhaECupomUnico(boolean integral) throws Exception {
+    long p = pedido(2);
+    entregar(p);
+    long item = jdbc.queryForObject("select id from item_pedido where pedido_id=?", Long.class, p);
+    long t = postJson("/clientes/1/pedidos/" + p + "/trocas",
+        Map.of("integral", integral, "itemPedidoId", item, "quantidade", 1, "motivo", "Sem condições de revenda"), 201).path("id").asLong();
+    postJson("/admin/trocas/" + t + "/autorizacao", Map.of(), 200);
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of(), 400);
+    var nulo = new java.util.HashMap<String,Object>(); nulo.put("retornarEstoque", null);
+    postJson("/admin/trocas/" + t + "/recebimento", nulo, 400);
+    assertThat(contar("cupom")).isZero();
+    assertThat(estoque()).isEqualTo(23);
+    var recebida = postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", false), 200);
+    assertThat(recebida.path("status").asText()).isEqualTo("TROCADO");
+    assertThat(recebida.path("retornarEstoque").asBoolean()).isFalse();
+    assertThat(recebida.path("cupom").path("valor").decimalValue()).isEqualByComparingTo(integral ? "179.80" : "89.90");
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", false), 200);
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", true), 409);
+    assertThat(estoque()).isEqualTo(23);
+    assertThat(contar("cupom")).isEqualTo(1);
+    assertThat(contar("movimentacao_estoque")).isEqualTo(1);
+    assertThat(jdbc.queryForObject("select status from pedido where id=?", String.class, p))
+        .isEqualTo(integral ? "TROCADO" : "ENTREGUE");
+    assertThat(jdbc.queryForObject("select dados_novos->>'retornarEstoque' from auditoria_cliente where operacao='RECEBER_TROCA'", String.class)).isEqualTo("false");
+    assertThat(jdbc.queryForObject("select count(*) from auditoria_cliente where operacao='RECEBER_TROCA'", Integer.class)).isEqualTo(1);
   }
 
   @Test
@@ -436,7 +465,7 @@ class CicloVendaApiTest extends PostgresTest {
                 201)
             .path("id")
             .asLong();
-    postJson("/admin/trocas/" + t + "/recebimento", Map.of(), 400);
+    postJson("/admin/trocas/" + t + "/recebimento", Map.of("retornarEstoque", true), 400);
     assertThat(contar("cupom")).isZero();
     assertThat(estoque()).isEqualTo(24);
   }
