@@ -72,6 +72,27 @@ O PostgreSQL Docker do projeto usa `127.0.0.1:5433` no Windows e mantém a porta
 
 ## Executar os testes
 
+### Depuração do backend no VS Code
+
+O perfil `Aura Lab — acompanhar backend` de `.vscode/launch.json` conecta a um processo
+Java já iniciado com JDWP em `127.0.0.1:5005`. Ele não inicia a aplicação. O comando
+normal `spring-boot:run` não habilita essa porta.
+
+Encerre a execução anterior do backend e, na raiz do projeto, execute:
+
+```powershell
+.\tools\entrega\iniciar-debug.ps1
+```
+
+O script inicia o PostgreSQL, carrega o ambiente local da IA quando disponível e mantém
+o backend no terminal com a porta de depuração restrita ao computador local. Aguarde
+`Started AuraLabApplication`, selecione o perfil no VS Code e pressione F5. Coloque o
+breakpoint e faça a operação pelo navegador em `http://localhost:4200`. F10 avança uma
+linha; F11 entra no método; F5 continua. Enquanto um breakpoint interrompe a requisição,
+o navegador pode ficar aguardando a resposta. Ctrl+C no terminal encerra o backend.
+
+### Comandos de teste
+
 Para a análise de vendas RF0055/RNF0043, execute a API e o roteiro Selenium separadamente
 (PostgreSQL/Testcontainers e Chrome). A medição RNF0011 não é critério desta rodada:
 
