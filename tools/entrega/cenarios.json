@@ -1,0 +1,386 @@
+[
+  {
+    "numero": 1,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0021_RN0021_RN0022_RN0026_RNF0035_cadastroPersistenteECodigos",
+    "titulo": "Cadastrar cliente com dados válidos"
+  },
+  {
+    "numero": 2,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0021_RN0023_RN0026_obrigatorios",
+    "titulo": "Cadastrar com campos obrigatórios vazios — 18 variações"
+  },
+  {
+    "numero": 3,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0021_validacoesEDuplicidadeInativos",
+    "titulo": "Cadastrar com dados inválidos ou duplicados — 7 variações"
+  },
+  {
+    "numero": 4,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0024_filtrosIsolados",
+    "titulo": "Consultar clientes por filtros isolados — 8 variações"
+  },
+  {
+    "numero": 5,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0024_filtrosCombinadosVazioESituacao",
+    "titulo": "Consultar com filtros combinados, situação e resultado vazio"
+  },
+  {
+    "numero": 6,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0022_RNF0012_alteracaoPreservaVinculosEAudita",
+    "titulo": "Alterar dados do cliente"
+  },
+  {
+    "numero": 7,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0022_duplicidadeNaoAltera",
+    "titulo": "Alterar cliente para e-mail duplicado"
+  },
+  {
+    "numero": 8,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0023_RF0025_cancelarConfirmarRepetir",
+    "titulo": "Cancelar, confirmar e repetir inativação"
+  },
+  {
+    "numero": 9,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0026_RNF0034_variosEnderecosEdicaoEPreferencia",
+    "titulo": "Cadastrar, editar e inativar endereço preferencial"
+  },
+  {
+    "numero": 10,
+    "classe": "ClienteCrudIT",
+    "metodo": "RN0021_RN0022_protegeMinimos",
+    "titulo": "Inativar último endereço obrigatório"
+  },
+  {
+    "numero": 11,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0027_RN0024_RN0025_cartoesPreferenciaEMascara",
+    "titulo": "Cadastrar cartões e alterar preferência"
+  },
+  {
+    "numero": 12,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0027_RN0024_recusaCartao",
+    "titulo": "Cadastrar cartão inválido — 3 variações"
+  },
+  {
+    "numero": 13,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0028_RNF0031_RNF0032_forcaEConfirmacao",
+    "titulo": "Alterar senha com força insuficiente ou confirmação diferente — 5 variações"
+  },
+  {
+    "numero": 14,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0028_alteracaoIsolada",
+    "titulo": "Alterar somente a senha"
+  },
+  {
+    "numero": 15,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0025_RN0027_detalhesHistoricoEVazio",
+    "titulo": "Consultar histórico e cliente sem transações"
+  },
+  {
+    "numero": 16,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0027_RN0025_bandeiraRetiradaEnquantoFormularioAberto",
+    "titulo": "Cadastrar cartão após retirada da bandeira"
+  },
+  {
+    "numero": 17,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0022_dadosInvalidosELimites",
+    "titulo": "Editar cliente com dados inválidos"
+  },
+  {
+    "numero": 18,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0024_nascimento",
+    "titulo": "Consultar por nascimento"
+  },
+  {
+    "numero": 19,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0021_nascimentoFuturo",
+    "titulo": "Cadastrar nascimento futuro"
+  },
+  {
+    "numero": 20,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0025_RN0027_faixasPeloNavegador",
+    "titulo": "Consultar faixas de ranking — 7 valores"
+  },
+  {
+    "numero": 21,
+    "classe": "ClienteCrudIT",
+    "metodo": "RF0024_interfaceResponsiva",
+    "titulo": "Abrir listagem em tamanho de celular"
+  },
+  {
+    "numero": 22,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0022_RNF0012_perfilEscolheClienteAtivoEEditaDados",
+    "titulo": "Escolher cliente ativo e editar dados pessoais"
+  },
+  {
+    "numero": 23,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0028_RNF0033_perfilAlteraSenhaSemExporHash",
+    "titulo": "Alterar senha pelo perfil"
+  },
+  {
+    "numero": 24,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0022_perfilRecusaDadosInvalidosSemPersistir",
+    "titulo": "Enviar dados pessoais inválidos"
+  },
+  {
+    "numero": 25,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0028_RNF0031_RNF0032_perfilRecusaSenhaFracaOuDiferente",
+    "titulo": "Informar senha fraca ou confirmação divergente"
+  },
+  {
+    "numero": 26,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0026_RNF0034_perfilAdicionaEEditaEndereco",
+    "titulo": "Adicionar e editar endereço pelo perfil"
+  },
+  {
+    "numero": 27,
+    "classe": "ClientePerfilIT",
+    "metodo": "RN0023_perfilRecusaEnderecoInvalidoSemPersistir",
+    "titulo": "Cadastrar endereço inválido"
+  },
+  {
+    "numero": 28,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0027_RN0024_RN0025_perfilAdicionaCartaoMascarado",
+    "titulo": "Adicionar cartão pelo perfil"
+  },
+  {
+    "numero": 29,
+    "classe": "ClientePerfilIT",
+    "metodo": "RF0027_RN0024_perfilRecusaCartaoInvalidoSemPersistir",
+    "titulo": "Cadastrar cartão inválido pelo perfil"
+  },
+  {
+    "numero": 30,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RN0014_RNF0012_confirmacaoDeMargemCancelaInvalidaEAutoriza",
+    "titulo": "Alterar preço abaixo da margem"
+  },
+  {
+    "numero": 31,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0012_RN0015_CT026_justificativaVaziaNaoInativa",
+    "titulo": "Inativar produto sem justificativa — CT026"
+  },
+  {
+    "numero": 32,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0012_RN0015_RNF0012_inativacaoRegistraMotivoEAuditoria",
+    "titulo": "Inativar produto com motivo"
+  },
+  {
+    "numero": 33,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0016_RN0017_RNF0012_ativacaoCancelarConfirmarRepetir",
+    "titulo": "Cancelar, confirmar e repetir ativação"
+  },
+  {
+    "numero": 34,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RN0017_justificativaObrigatoriaNaoAtiva",
+    "titulo": "Ativar produto sem justificativa"
+  },
+  {
+    "numero": 35,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0011_RNF0021_cadastroGeraCodigoEApareceNaLista",
+    "titulo": "Cadastrar produto"
+  },
+  {
+    "numero": 36,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0051_RF0052_RF0015_entradaEstoqueEConsultaPelaTela",
+    "titulo": "Registrar entrada e consultar produto"
+  },
+  {
+    "numero": 37,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0014_RF0015_editarFiltrarEPersistirAposRecarga",
+    "titulo": "Editar produto e consultar após recarga"
+  },
+  {
+    "numero": 38,
+    "classe": "ProdutosCrudIT",
+    "metodo": "RF0014_catalogoEDetalheExibemDadosEditadosComArteAlternativa",
+    "titulo": "Conferir edição no catálogo e no detalhe"
+  },
+  {
+    "numero": 39,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0031_RF0032_RN0031_carrinhoComVariosItensEAlteracaoDeQuantidade",
+    "titulo": "Adicionar vários produtos e alterar quantidade"
+  },
+  {
+    "numero": 40,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0031_naoAdicionaAcimaDoEstoque",
+    "titulo": "Adicionar quantidade superior ao estoque"
+  },
+  {
+    "numero": 41,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0033_RF0035_RF0036_RF0038_compraComEnderecoECartaoExistentes",
+    "titulo": "Comprar com endereço e cartão existentes"
+  },
+  {
+    "numero": 42,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0035_RF0036_compraComNovoEnderecoENovoCartaoIncorporados",
+    "titulo": "Comprar com novo endereço e novo cartão"
+  },
+  {
+    "numero": 43,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0034_pagamentoComDoisCartoesRespeitandoOMinimo",
+    "titulo": "Pagar com dois cartões"
+  },
+  {
+    "numero": 44,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0035_cartaoAbaixoDe10ComCupomDeTroca",
+    "titulo": "Pagar saldo abaixo de R$ 10 com cupom de troca"
+  },
+  {
+    "numero": 45,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0035_promocionalECartaoAbaixoDe10NaTela",
+    "titulo": "Pagar saldo abaixo de R$ 10 com cupom promocional"
+  },
+  {
+    "numero": 46,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0036_cuponsSuperamOTotalEGeramCupomDeTroco",
+    "titulo": "Usar cupons acima do total da compra"
+  },
+  {
+    "numero": 47,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0038_RN0033_pedidoFinalizadoEmProcessamentoComCupomPromocional",
+    "titulo": "Finalizar compra com cupom promocional"
+  },
+  {
+    "numero": 48,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0031_RN0031_CT032_produtoSemEstoqueNaoEntraNoCarrinho",
+    "titulo": "Adicionar produto esgotado — CT032"
+  },
+  {
+    "numero": 49,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0032_CT035_quantidadeZeroNaoAlteraCarrinho",
+    "titulo": "Alterar quantidade para zero — CT035"
+  },
+  {
+    "numero": 50,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0033_CT038_carrinhoVazioNaoIniciaCompra",
+    "titulo": "Iniciar compra com carrinho vazio — CT038"
+  },
+  {
+    "numero": 51,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0033_RN0031_RN0032_CT039_itemEsgotadoNaoFinalizaCompra",
+    "titulo": "Comprar item esgotado após inclusão — CT039"
+  },
+  {
+    "numero": 52,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0034_CT041_semEnderecoNaoCalculaFrete",
+    "titulo": "Calcular frete sem endereço — CT041"
+  },
+  {
+    "numero": 53,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0034_CT042_recalculaFreteAoMudarEndereco",
+    "titulo": "Trocar endereço entre SP e BA — CT042"
+  },
+  {
+    "numero": 54,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0038_CT053_semEnderecoNaoFinalizaCompra",
+    "titulo": "Finalizar compra sem endereço — CT053"
+  },
+  {
+    "numero": 55,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0039_RF0040_RF0053_CT055_compraAprovadaDespachadaEEntregueNasTelasExistentes",
+    "titulo": "Comprar, despachar e entregar — CT055"
+  },
+  {
+    "numero": 56,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0038_CT056_pagamentoRecusadoLiberaSemBaixar",
+    "titulo": "Comprar com pagamento recusado — CT056"
+  },
+  {
+    "numero": 57,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0041_RN0043_trocaAntesDaEntregaBloqueadaNaTela",
+    "titulo": "Solicitar troca antes da entrega"
+  },
+  {
+    "numero": 58,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0044_RN0045_RNF0042_CT057_avisoExpiracaoENovaInclusao",
+    "titulo": "Aguardar aviso, expiração e reincluir produto — CT057"
+  },
+  {
+    "numero": 59,
+    "classe": "VendasLojaIT",
+    "metodo": "RF0041_RF0042_RF0043_RF0044_RF0045_RF0054_RN0046_CT058_CT059_trocasParcialEIntegralPelasTelas",
+    "titulo": "Realizar trocas parcial e integral — CT058/CT059"
+  },
+  {
+    "numero": 60,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0032_CT060_mudancaDeEstoqueAjustaESacolaSincronizaAutomaticamente",
+    "titulo": "Reduzir estoque com sacola aberta — CT060"
+  },
+  {
+    "numero": 61,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0036_CT061_exemplosMonetariosDoDRSNaTela",
+    "titulo": "Usar os pares de cupons do exemplo do DRS — CT061"
+  },
+  {
+    "numero": 62,
+    "classe": "AnaliseVendasIT",
+    "metodo": "RF0055_RNF0043_roteiroSeteCenariosDoGrafico",
+    "titulo": "Consultar análise, comparar categorias e exportar CSV (AnaliseVendasIT)"
+  },
+  {
+    "numero": 63,
+    "classe": "ConsultoraIT",
+    "metodo": "RNF0044_clienteConversaAvaliaEReabreVoto",
+    "titulo": "Conversar, avaliar resposta e recarregar (ConsultoraIT)"
+  },
+  {
+    "numero": 64,
+    "classe": "VendasLojaIT",
+    "metodo": "RN0034_RN0035_entregaTresCartoesECupom",
+    "titulo": "Pagar com três cartões e cupom: bloquear parcela abaixo de R$ 10 e aprovar após correção — RN0034/RN0035"
+  }
+]

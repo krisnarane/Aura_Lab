@@ -83,6 +83,27 @@ O CSV preserva as datas exatas. Intervalos que abrangem mais de 24 meses civis s
 
 ## Testes dirigidos
 
+### Gravação dos 64 cenários
+
+Na raiz do projeto, execute `./tools/entrega/gravar-testes.ps1`. O script abre o Chrome
+e aguarda Enter antes de cada cenário; digite S para encerrar. Docker Desktop, Java 21
+e Chrome devem estar disponíveis. Os testes usam PostgreSQL descartável via Testcontainers.
+
+Para executar somente o cenário 64:
+
+```powershell
+.\tools\entrega\gravar-testes.ps1 -Inicio 64 -Fim 64
+```
+
+O arquivo `cenarios.json` mantém a ordem dos cenários 1–63 e acrescenta o cenário 64,
+`RN0034_RN0035_entregaTresCartoesECupom`: três cartões com cupom, bloqueio de parcela
+abaixo de R$ 10 e aprovação após correção. `-Inicio` e `-Fim` permitem retomar um intervalo.
+O projeto é localizado a partir do diretório do script; `-Projeto` permite indicar outra cópia.
+Logs, XML e resumos HTML/CSV ficam em `backend/target/gravacao-testes-*`, fora do Git.
+O script registra falhas como REVISAR; não pressupõe aprovação da suíte.
+
+### Execução direta pelo Maven
+
 ```powershell
 cd backend
 $env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
